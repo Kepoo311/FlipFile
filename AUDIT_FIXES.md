@@ -61,3 +61,10 @@ Status yang dipakai: `Belum dikerjakan` · `Sedang dikerjakan` · `Selesai` · `
   - F-09 tidak bisa dibedakan visual di emulator (selisih 2,4% di bawah resolusi tampilan); dicakup tes unit `targetMaxBytes`.
   - F-04 tidak diuji ulang di emulator (file cache hilang sulit direproduksi dari UI); dicakup tes unit `collectMergeSources`.
 - File artefak sementara `artifacts-check/` dihapus setelah pemeriksaan. APK release baru di `mobile/android/app/build/outputs/apk/release/app-release.apk` (67.345.081 B); `release/Android/FlipFile-0.1.0.apk` masih salinan lama (belum disalin ulang).
+
+### Verifikasi susulan BATCH 2 (S033, 2026-12-24)
+
+- `npm run smoke:desktop:phase2` → **26/26**; `npm run smoke:desktop:package` → **26/26** (`FLIPFILE_PACKAGE_SMOKE_OK`); `npm run installer:desktop` → `FLIPFILE_INSTALLER_OK` (129.115.806 B); `npm run smoke:desktop:installer` → **OK** (`stepCount 26`).
+- **F-04 di emulator (ADB root):** Gabung PDF dengan `sample-doc.pdf` + `tiga.pdf`; file cache `tiga.pdf` dihapus dari `/data/data/app.flipfile.converter/cache/DocumentPicker/` sebelum menekan Gabungkan → hasil `Sebagian gagal` + `tiga.pdf: Folder tidak bisa ditulis. Pilih lokasi lain.` — dilaporkan per file, tidak ada penggabungan diam-diam. Catatan kecil: teks `NO_ACCESS` berorientasi folder (sebenarnya file sumber hilang).
+- **F-09:** tetap hanya lewat tes unit `targetMaxBytes` (selisih 2,4% tidak terlihat di tampilan).
+- Temuan sampingan dari perangkat (masuk F-13): 5 file `flatten-*.jpg` menumpuk di cache aplikasi dari sesi sebelumnya.

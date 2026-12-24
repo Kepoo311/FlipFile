@@ -6,7 +6,7 @@
 
 | Bidang | Nilai sekarang |
 |---|---|
-| Terakhir diperbarui | 2026-12-24 UTC · S032 (perbaikan audit BATCH 2 selesai: F-05, F-04, F-08, F-09, F-07; F-01/F-02 terverifikasi di emulator) |
+| Terakhir diperbarui | 2026-12-24 UTC · S033 (verifikasi susulan BATCH 2 lengkap; rencana BATCH 3 direvisi menunggu persetujuan) |
 | Target | V1 lokal · Windows dan Android · `app.flipfile.converter` |
 | Fase berikutnya | Tidak ada fase lanjutan dalam cakupan V1 — Fase 4 selesai, **G4 PASS**. Sisa opsional: publikasi rilis (butuh keputusan & izin terpisah), pembersihan `INTERNET` dari manifest bila pemilik menginginkan, uji perangkat Android fisik. |
 | Tugas berikutnya | **Tidak ada tugas wajib** — Fase 4 selesai. Bila pemilik ingin rilis: beri tanda tangan installer (D-016 saat ini NotSigned), publikasikan `release/installer/FlipFile-Setup-0.1.0.exe` dan `release/Android/FlipFile-0.1.0.apk`; hanya atas permintaan eksplisit. |
@@ -471,3 +471,9 @@ Saat menutup sesi, perbarui juga §1–6 dan checklist `plan.md`. Jika pekerjaan
 - Verifikasi: `npm run check` EXIT=0 (**72 shared / 76 desktop / 38 mobile**). **NOT_RUN:** F-04 di perangkat (hanya unit test), F-09 visual (selisih 2,4% tak terlihat; unit test), smoke desktop (`smoke:desktop:phase2`/`package`) belum dijalankan ulang setelah F-05/F-08.
 - Catatan artefak: APK release baru 67.345.081 B di `mobile/android/app/build/outputs/apk/release/app-release.apk`; `release/Android/FlipFile-0.1.0.apk` belum disalin ulang (masih sha `338c3af5…7377`). APK release baru kini tanpa izin INTERNET.
 - Lanjut: **BATCH 3** — F-10 + F-06 menunggu rencana + persetujuan pemilik.
+
+### S033 · 2026-12-24 UTC · Verifikasi susulan BATCH 2 + rencana BATCH 3 direvisi
+
+- `npm run smoke:desktop:phase2` 26/26; `smoke:desktop:package` 26/26; `installer:desktop` OK (129.115.806 B); `smoke:desktop:installer` OK (stepCount 26).
+- F-04 diuji di emulator `android36` dengan ADB root: file cache `tiga.pdf` dihapus sebelum Gabungkan → `Sebagian gagal` + `tiga.pdf: Folder tidak bisa ditulis. Pilih lokasi lain.` (per file, tidak digabung diam-diam). F-09 tetap lewat tes unit. Terlihat 5 `flatten-*.jpg` menumpuk di cache (bukti F-13).
+- Rencana BATCH 3 (F-06 lalu F-10) sudah diverifikasi tiap poinnya di kode dan diperbarui; **menunggu persetujuan pemilik sebelum eksekusi**.
