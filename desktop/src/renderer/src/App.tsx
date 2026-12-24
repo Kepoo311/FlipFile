@@ -642,13 +642,15 @@ export function App(): ReactNode {
                 <span>
                   {progress ? `Memproses ${Math.min(progress.done + 1, progress.total)} dari ${progress.total}` : 'Memproses…'}
                 </span>
-                <button
-                  type="button"
-                  onClick={() => void handleCancel()}
-                  className="rounded-lg border border-outline/30 px-2 py-1 text-muted hover:border-danger hover:text-danger"
-                >
-                  Batal
-                </button>
+                {isImageTool && (
+                  <button
+                    type="button"
+                    onClick={() => void handleCancel()}
+                    className="rounded-lg border border-outline/30 px-2 py-1 text-muted hover:border-danger hover:text-danger"
+                  >
+                    Batal
+                  </button>
+                )}
               </div>
             )}
             {!canProcess && !busy && (
