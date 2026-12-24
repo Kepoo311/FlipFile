@@ -1,4 +1,4 @@
-export { canRetryFailed, retryTargets, type BatchFailureRef } from './batch';
+export { retryTargets, type BatchFailureRef } from './batch';
 export { formatBytes } from './format-bytes';
 export { normalizeExtension, renameBatch, sanitizeBaseName, type RenameBatchOptions } from './rename';
 export { parseImageOptions } from './validate-image-options';

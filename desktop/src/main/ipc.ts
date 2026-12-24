@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 
 import { type PageEdit, type PageRef } from '@flipfile/shared';
-import { app, dialog, ipcMain, shell, type WebContents } from 'electron';
+import { dialog, ipcMain, shell, type WebContents } from 'electron';
 
 import {
   TOOL_ACCEPT,
@@ -402,5 +402,4 @@ export function registerIpcHandlers(): void {
     return { ok: true };
   });
 
-  void app;
 }

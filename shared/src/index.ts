@@ -9,7 +9,6 @@ export {
 export * from './types';
 export {
   buildEntries,
-  canRetryFailed,
   detectKind,
   formatBytes,
   hasPdfHeader,

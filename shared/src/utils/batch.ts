@@ -21,10 +21,3 @@ export function retryTargets<T extends Pick<FileItem, 'id'>>(
   return items.filter((item) => ids.has(item.id));
 }
 
-/** Apakah kegagalan berasal dari item yang masih ada di daftar (bisa diulang). */
-export function canRetryFailed(
-  items: readonly Pick<FileItem, 'id'>[],
-  failures: readonly BatchFailureRef[],
-): boolean {
-  return retryTargets(items, failures).length > 0;
-}

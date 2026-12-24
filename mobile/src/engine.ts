@@ -461,17 +461,3 @@ function orderFromEntries(entries: readonly CachedEntry[]): PageRef[] {
   return order;
 }
 
-// Public: load all entries' bytes for merge/split/rotate operations
-export async function loadEntriesBytes(
-  entries: readonly CachedEntry[],
-): Promise<Record<string, Uint8Array>> {
-  const sources: Record<string, Uint8Array> = {};
-  for (const entry of entries) {
-    try {
-      sources[entry.item.id] = await readAll(entry.cacheUri);
-    } catch {
-      // skip inaccessible files
-    }
-  }
-  return sources;
-}

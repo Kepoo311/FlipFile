@@ -17,4 +17,3 @@ export {
   type ImageOptions,
   type Resize,
 } from './options';
-export type { ImageAdapter, PdfRasterAdapter } from './adapters';
