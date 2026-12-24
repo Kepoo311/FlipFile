@@ -35,7 +35,7 @@ PDF
 
 ## 2. Sistem visual
 
-**Ikon aplikasi:** dua lembar dokumen bertumpuk dengan panah kecil melengkung di atas dan bawah. Bentuk datar geometris, latar slate, lembar depan terang, aksen biru, sudut squircle. Tanpa huruf atau teks. Sederhanakan detail pada 16×16; tinjau hingga 512×512 serta dalam mask ikon adaptif Android. Gunakan ikon garis konsisten untuk alat; label teks tetap terlihat.
+**Ikon aplikasi:** dua lembar dokumen bertumpuk — lembar belakang biru sedikit miring ke kiri, lembar depan putih berisi tiga garis teks biru — di atas latar slate gelap (`#0F172A`) berbentuk squircle. Di sudut kanan bawah lembar depan ada segel lingkaran biru berisi dua panah putih melengkung yang membentuk lingkaran (simbol tukar/putar). Tanpa huruf atau teks; tanpa roda gigi. Versi Android (`mobile/assets/icon.png` 1024×1024, `adaptive-icon.png`) dan desktop (`desktop/resources/icon.png` 512×512, `icon.ico`) memakai desain yang sama (sumber `scripts/make-icon.mjs`). Sederhanakan detail pada 16×16; tinjau hingga 512×512 serta dalam mask ikon adaptif Android. Gunakan ikon garis konsisten untuk alat; label teks tetap terlihat.
 
 Ikuti tema sistem sejak aplikasi dibuka dan ketika sistem beralih tema. Jangan mereset pekerjaan saat tema berubah. Nama token sama di Tailwind dan React Native; nilai dapat dipetakan ke implementasi masing-masing.
 
