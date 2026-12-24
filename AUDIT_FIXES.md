@@ -127,3 +127,25 @@ Bukti S036: `npm run check` EXIT=0 — **72 shared / 89 desktop / 38 mobile** (3
 - **F-15** (`2073f1a`): `scripts/build-pdfjs-webview.mjs` dihapus (tidak dirujuk skrip npm/manifest; menulis `mobile/assets/pdf-probe.html` yang tidak ada; memakai `esbuild` tanpa deklarasi). README daftar scripts dirapikan.
 - **F-17** (`5addef6`): `DESIGN.md:38` diganti sesuai ikon aktual (dua kartu bertumpuk, latar `#0F172A`, segel lingkaran biru berisi dua panah putih melengkung; tanpa roda gigi). Diverifikasi: `desktop/resources/icon.png` identik byte-per-byte dengan render SVG `scripts/make-icon.mjs`; `mobile/assets/icon.png` sama dengan SVG yang sama (mean delta 0,36/255).
 - **F-18**: lima log lokal di root (`installer.log`, `installer-smoke.log`, `package.log`, `package-smoke.log`, `phase2.log`) dipindah ke `artifacts/logs/` (gitignored, tidak ada perubahan ter-track). Root bersih.
+
+### F-16 — laporan opsi upgrade dependensi (tidak dieksekusi)
+
+Keadaan `npm audit` (2026-12-24, `npm audit --json`): **1 high + 9 moderate**, semuanya di rantai build/dev, **tidak ada paket runtime aplikasi yang terdampak** (`npm audit --omit=dev` hanya menyisakan 3 moderate dari `expo → @expo/fingerprint → minimatch`).
+
+| Jalur | Advisory | Versi terpasang | Perbaikan tersedia |
+|---|---|---|---|
+| `tar` (high) | 22 advisory node-tar (symlink escape, PAX injection, OOM/DoS) berlaku untuk `<=8.0.1` | `tar@7.5.24` via `electron-builder@26.18.0 → app-builder-lib → tar` dan `@electron/rebuild → node-gyp → tar` | `npm audit fix` (bukan breaking) — menaikkan `tar` ke `>=8.0.2`. Tersedia `tar@8.2.0` di registry. `app-builder-lib` meminta `^7.5.7` dan `node-gyp` `^7.5.4`, jadi perbaikan non-breaking hanya lewat override resolusi ke `8.x` (perlu uji ulang `installer:desktop` + `smoke:desktop:installer`). |
+| `minimatch` (moderate) | 2 advisory (globparts amplification; `escape()` mismatch) untuk `7.0.0–11.0.7` | 3 salinan: `app-builder-lib` (10.2.6), `@expo/fingerprint` (10.2.6), `@electron/universal → minimatch` | `minimatch@11.0.22` tersedia. Perlu override ke `>=11.0.8` untuk 3 salinan itu (perubahan mayor dalam rantai build). |
+| `semver` (moderate) | ReDoS parsing rentang `7.0.0–7.8.5` | `app-builder-lib → semver` (di bawah 7.8.6) | `semver@7.8.6` sudah terpasang di banyak tempat; cukup naikkan resolusi `app-builder-lib → semver` ke `7.8.6`. |
+| `@electron/universal` (moderate) | transitif `minimatch` | `3.0.6` (minta `1.5.0 || 2.0.0–3.0.3`) | `@electron/universal@3.0.6` sudah versi terbaru; advisory hanya tertutup bila `minimatch` di dalamnya naik. |
+| `@expo/fingerprint` / `expo` (moderate) | transitif `minimatch` 10.2.6 (`expo@58.1.4 → @expo/fingerprint@0.22.0`) | `expo 58.1.4` | `expo@58.1.5` masih meminta `@expo/fingerprint ^0.22.0`; `@expo/fingerprint@0.22.0` meminta `minimatch ^10.2.6` sehingga advisory `<=11.0.7` tetap kena sampai `minimatch` di-override ke `>=11.0.8` atau rilis Expo baru menaikkan batasnya. |
+| `electron-builder`, `app-builder-lib`, `dmg-builder`, `electron-builder-squirrel-windows` (moderate) | agregat dari advisory transitif di atas | `26.18.0` | `26.18.1` tersedia tetapi dependensinya (`tar ^7.5.7`, `minimatch ^10.2.5`, `semver ~7.7.3`) belum menutup advisory; `npm audit fix --force` menyarankan `electron-builder@26.0.20` (downgrade, bukan pilihan). |
+
+**Opsi yang bisa dipilih pemilik (belum ada yang dieksekusi):**
+
+1. **Biarkan (status quo)** — semua temuan ada di toolchain build/dev (packager/installer Expo CLI), bukan di aplikasi yang berjalan; tidak ada kode aplikasi yang memanggil `tar`/`minimatch`/`semver`. Risiko hanya saat menjalankan `npm install`/`package`/`installer` dengan masukan yang tidak tepercaya. Usaha: 0. Konsekuensi: `npm audit` tetap 1 high + 9 moderate.
+2. **Override selektif tanpa ubah manifest** — tambah blok `overrides` di root `package.json`: `"tar": "^8.2.0"`, `"minimatch": "^11.0.8"`, `"semver": "^7.8.6"`, lalu `npm install` + `npm run check` + `package:desktop` + `installer:desktop` + `smoke:desktop:package` + `smoke:desktop:installer`. Usaha: S–M (±1 sesi verifikasi). Risiko: `tar` 8 adalah mayor baru untuk `app-builder-lib`/`node-gyp` (API `tar` bisa berubah); `minimatch` 11 mengubah perilaku `escape()`; butuh uji ulang build penuh. Hasil: semua 10 advisory tertutup kecuali `@expo/fingerprint`/`expo` bila rilisnya masih meminta `^10.2.6` (override tetap menutup karena resolusi paksa).
+3. **Tunggu upstream** — `electron-builder` 26.18.1 dan `expo` 58.1.5 sudah dirilis tetapi belum menaikkan `tar`/`minimatch`. Usaha: 0 sekarang; cek ulang saat rilis berikutnya. Tidak menutup `tar` 7.5.24 yang tetap kena daftar advisory `<=8.0.1`.
+4. **Hapus `electron-builder`** — tidak realistis tanpa mengganti pembuat installer NSIS (D-015), jadi tidak disarankan.
+
+Rekomendasi: **opsi 2** (override selektif) bila pemilik ingin `npm audit` bersih, dijalankan sebagai sesi terpisah dengan uji paket/installer penuh; selain itu **opsi 1/3** dapat diterima karena seluruh temuan hanya ada di toolchain dev dan aplikasi tidak memanggil paket tersebut saat berjalan.
