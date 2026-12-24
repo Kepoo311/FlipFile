@@ -19,6 +19,7 @@ import { convertImageNative } from './adapters/image-native';
 import { renderPdfToFiles } from '../modules/pdf-native';
 import type { CachedEntry } from './services/file-registry';
 import { diskErrorCode } from './services/disk-error';
+import { collectMergeSources } from './services/merge-sources';
 
 // ─── helpers ─────────────────────────────────────────────────────────────────
 
@@ -402,15 +403,13 @@ export async function runProcess(
       const result = await runMerge(request.mergeSources, request.mergeOrder);
       return { ok: result.outputs.length > 0, outputs: result.outputs, failures: result.failures , canceled: false };
     }
-    // Build sources from entries
-    const sources: Record<string, Uint8Array> = {};
-    for (const entry of request.entries) {
-      try {
-        sources[entry.item.id] = await readAll(entry.cacheUri);
-      } catch {
-        // skip inaccessible files
-      }
+    // File cache yang hilang/terbaca gagal dilaporkan per file (F-04),
+    // tidak dilewati diam-diam.
+    const collected = await collectMergeSources(request.entries, readAll);
+    if (!collected.ok) {
+      return { ok: false, outputs: [], failures: collected.failures, canceled: false };
     }
+    const sources = collected.sources;
     const order = (request.mergeOrder ?? []).filter((r) => sources[r.fileId] !== undefined);
     const resolved = order.length > 0 ? order : orderFromEntries(request.entries);
     const result = await runMerge(sources, resolved);
