@@ -86,6 +86,8 @@ Fase tambahan atas permintaan pemilik (S009), dikerjakan **sebelum** Fase 3 kare
 
 **Status G4 per S028 (2026-12-24): PASS** (E-060). Paket Windows: `release/FlipFile-win32-x64/FlipFile.exe`, installer `release/installer/FlipFile-Setup-0.1.0.exe` sha256 `5f0243ed…4fcc`; `smoke:desktop:package` 26/26, `smoke:desktop:installer` OK. Android: `release/Android/FlipFile-0.1.0.apk` sha256 `338c3af5…7377` diuji di `android36` mode pesawat (Ubah Format, Gabung PDF 5 halaman, force-stop/buka lagi, tanpa FATAL). TalkBack di-drop (D-018). Tidak ada publikasi otomatis.
 
+**Status kandidat per S036 (2026-12-24):** audit F-01…F-18 tuntas. Paket Windows dibangun ulang setelah F-10/F-12/F-14/F-15: installer `release/installer/FlipFile-Setup-0.1.0.exe` 129.109.220 B sha256 `d1cfacbf…51b6`; `smoke:desktop:phase2` 26/26, `smoke:desktop:package` OK, `smoke:desktop:installer` OK, `smoke:desktop:release` OK; F-14 diuji di aplikasi terpaket (E-062). Android: `release/Android/FlipFile-0.1.0.apk` 67.345.369 B sha256 `1c0c2df2…d26c` (memuat F-13), F-13 terbukti di `android36` (E-061). `npm run check` 72 shared / 96 desktop / 42 mobile. G4 tetap PASS; tidak ada publikasi otomatis.
+
 ## Jika terhambat
 
 | Hambatan | Tindakan untuk membuka kembali tugas |
