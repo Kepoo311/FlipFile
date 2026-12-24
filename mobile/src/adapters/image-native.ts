@@ -6,6 +6,7 @@ import { err, ok, type Result } from '@flipfile/shared';
 
 import { flattenToJpeg } from '../../modules/pdf-native';
 import { imageErrorCode } from '../services/image-error';
+import { resizeAction } from '../services/resize-plan';
 
 const MAX_ENCODES = 8;
 
@@ -63,17 +64,11 @@ export async function convertImageNative(
     const actions: Actions = [];
 
     if (opts.resize) {
-      if (opts.resize.mode === 'percent') {
-        // Faktor persen dihitung dari dimensi sumber; API native hanya menerima px.
-        const factor = opts.resize.value / 100;
-        actions.push({
-          resize: { width: Math.max(1, Math.round((await sourceWidth(sourceUri)) * factor)) },
-        });
-      } else if (opts.resize.mode === '1080p') {
-        actions.push({ resize: { width: 1920, height: 1080 } });
-      } else {
-        actions.push({ resize: { width: opts.resize.width, height: opts.resize.height } });
-      }
+      // Perhitungan ada di fungsi murni `resizeAction` (rasio terjaga, 1080p
+      // tanpa crop/pembesaran, kustom berkunci rasio mengirim satu sisi).
+      const size = await sourceSize(sourceUri);
+      const action = resizeAction(opts.resize, size);
+      if (action) actions.push(action);
     }
 
     if (opts.compression?.mode === 'target') {
@@ -121,8 +116,8 @@ async function encodeToTarget(
   return err('TARGET_UNMET');
 }
 
-async function sourceWidth(uri: string): Promise<number> {
+async function sourceSize(uri: string): Promise<{ width: number; height: number }> {
   // Render tanpa aksi hanya untuk membaca dimensi sumber.
   const info = await manipulateAsync(uri, [], {});
-  return info.width;
+  return { width: info.width, height: info.height };
 }
