@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { BrowserWindow, app } from 'electron';
 
 import { allowSender, registerIpcHandlers } from './ipc';
+import { cleanupOutputsSync, cleanupStaleOutputs } from './outputs';
 
 declare const __FLIPFILE_HARNESS__: boolean;
 
@@ -17,6 +18,21 @@ const harnessMode = args.find(
 const isHarness = __FLIPFILE_HARNESS__ && harnessMode !== undefined;
 if (isHarness) {
   app.disableHardwareAcceleration();
+}
+
+// Single-instance lock per userData (D-020): instance kedua keluar sebelum
+// membersihkan temp atau mendaftarkan handler dan memfokuskan jendela pertama.
+const gotLock = app.requestSingleInstanceLock();
+if (!gotLock) {
+  app.quit();
+} else {
+  app.on('second-instance', () => {
+    const window = BrowserWindow.getAllWindows()[0];
+    if (!window) return;
+    if (window.isMinimized()) window.restore();
+    window.show();
+    window.focus();
+  });
 }
 
 function windowIconPath(): string | null {
@@ -62,25 +78,34 @@ function createWindow(): BrowserWindow {
   return window;
 }
 
-void app.whenReady().then(async () => {
-  app.setAppUserModelId('app.flipfile.converter');
-  registerIpcHandlers();
-  const window = createWindow();
+if (gotLock) {
+  void app.whenReady().then(async () => {
+    app.setAppUserModelId('app.flipfile.converter');
+    // Sisa crash sebelumnya dibersihkan sebelum job apa pun (F-10).
+    await cleanupStaleOutputs();
+    registerIpcHandlers();
+    const window = createWindow();
 
-  if (__FLIPFILE_HARNESS__ && harnessMode) {
-    const { runHarness } = await import('./harness/run');
-    void runHarness(window, harnessMode);
-  }
+    if (__FLIPFILE_HARNESS__ && harnessMode) {
+      const { runHarness } = await import('./harness/run');
+      void runHarness(window, harnessMode);
+    }
 
-  app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) {
-      createWindow();
+    app.on('activate', () => {
+      if (BrowserWindow.getAllWindows().length === 0) {
+        createWindow();
+      }
+    });
+  });
+
+  // Cleanup sinkron saat keluar (will-quit tidak menunggu operasi async).
+  app.on('will-quit', () => {
+    cleanupOutputsSync();
+  });
+
+  app.on('window-all-closed', () => {
+    if (process.platform !== 'darwin') {
+      app.quit();
     }
   });
-});
-
-app.on('window-all-closed', () => {
-  if (process.platform !== 'darwin') {
-    app.quit();
-  }
-});
+}

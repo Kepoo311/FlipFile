@@ -331,15 +331,15 @@ export function registerIpcHandlers(): void {
       if (!safeName) {
         return invalid('render');
       }
-      const stored = storeOutput({
+      const stored = await storeOutput({
         name: safeName,
         mime: page['mime'] as string,
         bytes: page['bytes'],
       });
-      if (!stored) {
-        return { outputs: [], failures: [{ name: 'render', code: 'LIMIT' }], canceled: false };
+      if (!stored.ok) {
+        return { outputs: [], failures: [{ name: 'render', code: stored.code }], canceled: false };
       }
-      outputs.push(stored);
+      outputs.push(stored.item);
     }
     return { outputs, failures: [], canceled: false };
   });

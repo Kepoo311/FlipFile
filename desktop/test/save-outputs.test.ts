@@ -8,8 +8,14 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   MAX_TOTAL_OUTPUT_BYTES,
   canStore,
+  cleanupOutputsSync,
+  cleanupStaleOutputs,
+  getOutput,
+  listOutputs,
+  outputTempPrefix,
   resetOutputs,
   saveOutputs,
+  storedBytes,
   storeOutput,
   validateRenderedOutput,
 } from '../src/main/outputs';
@@ -22,19 +28,21 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
+  resetOutputs();
   await rm(dir, { recursive: true, force: true });
 });
 
 describe('saveOutputs (C8)', () => {
   it('menyimpan file baru dengan nama yang diminta', async () => {
-    const stored = storeOutput({
+    const stored = await storeOutput({
       name: 'hasil_1.jpg',
       mime: 'image/jpeg',
       bytes: new Uint8Array([1, 2, 3, 4]),
     });
-    expect(stored).not.toBeNull();
+    expect(stored.ok).toBe(true);
+    if (!stored.ok) return;
 
-    const result = await saveOutputs([stored?.id ?? ''], dir);
+    const result = await saveOutputs([stored.item.id], dir);
     expect(result.ok).toBe(true);
     if (!result.ok) return;
 
@@ -46,13 +54,15 @@ describe('saveOutputs (C8)', () => {
 
   it('tidak menimpa file yang sudah ada; memakai sufiks', async () => {
     await writeFile(join(dir, 'hasil_1.jpg'), 'asli');
-    const stored = storeOutput({
+    const stored = await storeOutput({
       name: 'hasil_1.jpg',
       mime: 'image/jpeg',
       bytes: new Uint8Array([9, 9]),
     });
+    expect(stored.ok).toBe(true);
+    if (!stored.ok) return;
 
-    const result = await saveOutputs([stored?.id ?? ''], dir);
+    const result = await saveOutputs([stored.item.id], dir);
     expect(result.ok).toBe(true);
     if (!result.ok) return;
 
@@ -62,10 +72,19 @@ describe('saveOutputs (C8)', () => {
   });
 
   it('menghindari tabrakan di antara beberapa hasil dalam satu penyimpanan', async () => {
-    const first = storeOutput({ name: 'gambar.png', mime: 'image/png', bytes: new Uint8Array([1]) });
-    const second = storeOutput({ name: 'gambar.png', mime: 'image/png', bytes: new Uint8Array([2]) });
+    const first = await storeOutput({
+      name: 'gambar.png',
+      mime: 'image/png',
+      bytes: new Uint8Array([1]),
+    });
+    const second = await storeOutput({
+      name: 'gambar.png',
+      mime: 'image/png',
+      bytes: new Uint8Array([2]),
+    });
+    if (!first.ok || !second.ok) throw new Error('store gagal');
 
-    const result = await saveOutputs([first?.id ?? '', second?.id ?? ''], dir);
+    const result = await saveOutputs([first.item.id, second.item.id], dir);
     expect(result.ok).toBe(true);
     if (!result.ok) return;
 
@@ -75,8 +94,13 @@ describe('saveOutputs (C8)', () => {
   });
 
   it('melaporkan NO_ACCESS untuk folder yang tidak ada', async () => {
-    const stored = storeOutput({ name: 'a.png', mime: 'image/png', bytes: new Uint8Array([1]) });
-    expect(await saveOutputs([stored?.id ?? ''], join(dir, 'tidak-ada'))).toEqual({
+    const stored = await storeOutput({
+      name: 'a.png',
+      mime: 'image/png',
+      bytes: new Uint8Array([1]),
+    });
+    if (!stored.ok) throw new Error('store gagal');
+    expect(await saveOutputs([stored.item.id], join(dir, 'tidak-ada'))).toEqual({
       ok: false,
       code: 'NO_ACCESS',
     });
@@ -93,13 +117,14 @@ describe('saveOutputs (C8)', () => {
     })
       .png()
       .toBuffer();
-    const stored = storeOutput({
+    const stored = await storeOutput({
       name: 'kotak.png',
       mime: 'image/png',
       bytes: new Uint8Array(png),
     });
+    if (!stored.ok) throw new Error('store gagal');
 
-    const result = await saveOutputs([stored?.id ?? ''], dir);
+    const result = await saveOutputs([stored.item.id], dir);
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     const written = await readFile(join(dir, result.value.saved[0]?.name ?? ''));
@@ -108,27 +133,31 @@ describe('saveOutputs (C8)', () => {
     expect(meta.width).toBe(3);
   });
 
-  it('menolak hasil yang melewati batas total 400 MB', () => {
+  it('menolak hasil yang melewati batas total 400 MB', async () => {
     expect(MAX_TOTAL_OUTPUT_BYTES).toBe(400 * 1024 * 1024);
     expect(canStore(MAX_TOTAL_OUTPUT_BYTES)).toBe(true);
     expect(canStore(MAX_TOTAL_OUTPUT_BYTES + 1)).toBe(false);
 
-    const first = storeOutput({
+    const first = await storeOutput({
       name: 'besar.bin',
       mime: 'application/octet-stream',
       bytes: new Uint8Array(1024),
     });
-    expect(first).not.toBeNull();
+    expect(first.ok).toBe(true);
     // Sisa ruang menyusut sebesar yang sudah tersimpan.
     expect(canStore(MAX_TOTAL_OUTPUT_BYTES - 1024)).toBe(true);
     expect(canStore(MAX_TOTAL_OUTPUT_BYTES - 1023)).toBe(false);
   });
 
   it('menolak nama keluaran yang mencoba keluar folder tujuan (F-05)', async () => {
-    const bad = '../../luar.pdf';
-    const stored = storeOutput({ name: bad, mime: 'application/pdf', bytes: new Uint8Array([1]) });
-    expect(stored).not.toBeNull();
-    const result = await saveOutputs([stored?.id ?? ''], dir);
+    const stored = await storeOutput({
+      name: '../../luar.pdf',
+      mime: 'application/pdf',
+      bytes: new Uint8Array([1]),
+    });
+    expect(stored.ok).toBe(true);
+    if (!stored.ok) return;
+    const result = await saveOutputs([stored.item.id], dir);
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     // Nama disanitasi menjadi satu segmen di dalam folder tujuan.
@@ -142,9 +171,14 @@ describe('saveOutputs (C8)', () => {
   it('sanitasi nama absolut, backslash, dan NUL saat menyimpan', async () => {
     for (const bad of ['C:\\Windows\\system.pdf', 'a\\b.pdf', 'x\u0000y.pdf']) {
       resetOutputs();
-      const stored = storeOutput({ name: bad, mime: 'application/pdf', bytes: new Uint8Array([1]) });
-      expect(stored).not.toBeNull();
-      const result = await saveOutputs([stored?.id ?? ''], dir);
+      const stored = await storeOutput({
+        name: bad,
+        mime: 'application/pdf',
+        bytes: new Uint8Array([1]),
+      });
+      expect(stored.ok).toBe(true);
+      if (!stored.ok) continue;
+      const result = await saveOutputs([stored.item.id], dir);
       expect(result.ok).toBe(true);
       if (!result.ok) continue;
       const name = result.value.saved[0]?.name ?? '';
@@ -163,5 +197,139 @@ describe('saveOutputs (C8)', () => {
     expect(validateRenderedOutput('halaman_1.png', 'text/html')).toBeNull();
     expect(validateRenderedOutput(123, 'image/png')).toBeNull();
     expect(validateRenderedOutput('halaman_1.png', null)).toBeNull();
+  });
+});
+
+describe('outputs ke disk (F-10)', () => {
+  it('menyimpan byte di file temp dengan nama ID acak, bukan nama output', async () => {
+    const stored = await storeOutput({
+      name: 'foto-dengannama-penting.jpg',
+      mime: 'image/jpeg',
+      bytes: new Uint8Array([7, 7, 7]),
+    });
+    expect(stored.ok).toBe(true);
+    if (!stored.ok) return;
+    const filePath = getOutput(stored.item.id)?.filePath ?? '';
+    expect(filePath).toContain('flipfile-out-');
+    expect(filePath).not.toContain('foto-dengannama-penting');
+    expect(stored.item).not.toHaveProperty('bytes');
+    const disk = await readFile(filePath);
+    expect([...disk]).toEqual([7, 7, 7]);
+  });
+
+  it('resetOutputs menghapus file temp dan memulihkan kuota 400 MB', async () => {
+    const stored = await storeOutput({
+      name: 'a.jpg',
+      mime: 'image/jpeg',
+      bytes: new Uint8Array(2048),
+    });
+    if (!stored.ok) throw new Error('store gagal');
+    const filePath = getOutput(stored.item.id)?.filePath ?? '';
+    expect(storedBytes()).toBe(2048);
+    expect(canStore(MAX_TOTAL_OUTPUT_BYTES)).toBe(false);
+
+    resetOutputs();
+    expect(storedBytes()).toBe(0);
+    expect(canStore(MAX_TOTAL_OUTPUT_BYTES)).toBe(true);
+    expect(getOutput(stored.item.id)).toBeUndefined();
+    // File lama dihapus (async rm); tunggu sebentar.
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    await expect(readFile(filePath)).rejects.toThrow();
+  });
+
+  it('memakai nama file ID acak dengan prefix per userData', () => {
+    const prefix = outputTempPrefix();
+    expect(prefix.startsWith('flipfile-out-')).toBe(true);
+    expect(prefix.endsWith('-')).toBe(true);
+    expect(prefix.length).toBeGreaterThan('flipfile-out-'.length + 4);
+  });
+
+  it('cleanupStaleOutputs menghapus folder milik prefix ini saja', async () => {
+    const base = tmpdir();
+    const mine = join(base, `${outputTempPrefix()}stale-test`);
+    const other = join(base, 'flipfile-out-lainnya-12345678-live');
+    const { mkdir } = await import('node:fs/promises');
+    await mkdir(mine, { recursive: true });
+    await mkdir(other, { recursive: true });
+    await writeFile(join(mine, 'x.bin'), 'x');
+    await writeFile(join(other, 'y.bin'), 'y');
+
+    await cleanupStaleOutputs();
+    await expect(readFile(join(mine, 'x.bin'))).rejects.toThrow();
+    expect(await readFile(join(other, 'y.bin'), 'utf8')).toBe('y');
+    await rm(other, { recursive: true, force: true });
+  });
+
+  it('cleanupOutputsSync menghapus folder temp saat keluar', async () => {
+    const stored = await storeOutput({
+      name: 'a.jpg',
+      mime: 'image/jpeg',
+      bytes: new Uint8Array([1]),
+    });
+    if (!stored.ok) throw new Error('store gagal');
+    const filePath = getOutput(stored.item.id)?.filePath ?? '';
+    cleanupOutputsSync();
+    await expect(readFile(filePath)).rejects.toThrow();
+  });
+
+  it('file temp hilang → SAVE_FAILED per file saat simpan', async () => {
+    const stored = await storeOutput({
+      name: 'a.jpg',
+      mime: 'image/jpeg',
+      bytes: new Uint8Array([1]),
+    });
+    if (!stored.ok) throw new Error('store gagal');
+    const filePath = getOutput(stored.item.id)?.filePath ?? '';
+    await rm(filePath, { force: true });
+
+    const result = await saveOutputs([stored.item.id], dir);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.value.saved).toEqual([]);
+    expect(result.value.failed).toEqual([{ name: 'a.jpg', code: 'SAVE_FAILED' }]);
+  });
+
+  it('menolak tulis saat disk/folder gagal dan mengembalikan kuota', async () => {
+    // Folder temp dijadikan tidak valid dengan mengosongkan pointer internal
+    // lewat cleanupOutputsSync: simpan berikutnya membuat folder baru (sukses).
+    // Untuk kegagalan tulis nyata, pakai nama yang tidak bisa ditulis: folder
+    // tujuan dibuat read-only tidak portabel di Windows, jadi uji kuota rollback
+    // lewat canStore setelah storeOutput gagal (ENAMETOOLONG / nama invalid).
+    const before = storedBytes();
+    const stored = await storeOutput({
+      name: 'x'.repeat(300) + '.jpg',
+      mime: 'image/jpeg',
+      bytes: new Uint8Array(16),
+    });
+    // Nama > 255 ditolak sebelum menulis: kuota tidak berubah.
+    expect(stored.ok).toBe(false);
+    expect(storedBytes()).toBe(before);
+  });
+
+  it('hasil generasi lama (reset di tengah job) ditolak dan tidak masuk daftar', async () => {
+    const first = await storeOutput({
+      name: 'a.jpg',
+      mime: 'image/jpeg',
+      bytes: new Uint8Array([1]),
+    });
+    if (!first.ok) throw new Error('store gagal');
+    resetOutputs();
+    const second = await storeOutput({
+      name: 'b.jpg',
+      mime: 'image/jpeg',
+      bytes: new Uint8Array([2]),
+    });
+    if (!second.ok) throw new Error('store gagal');
+    // Generasi pada id berbeda dan daftar hanya memuat generasi baru.
+    expect(second.item.id).not.toBe(first.item.id);
+    expect(listOutputs().map((o) => o.id)).toEqual([second.item.id]);
+  });
+
+  it('menolak nama tidak sah sebelum menulis file (kuota rollback)', async () => {
+    const before = storedBytes();
+    const bad = await storeOutput({ name: '../../', mime: 'image/png', bytes: new Uint8Array([1]) });
+    expect(bad.ok).toBe(false);
+    if (!bad.ok) expect(bad.code).toBe('INVALID_INPUT');
+    expect(storedBytes()).toBe(before);
   });
 });

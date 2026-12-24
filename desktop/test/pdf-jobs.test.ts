@@ -1,4 +1,4 @@
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -178,7 +178,10 @@ describe('job PDF desktop (C7)', () => {
     const stored = getOutput(output.id);
     expect(stored).toBeDefined();
     if (!stored) return;
-    const reopened = await PDFDocument.load(stored.bytes, { updateMetadata: false });
+    // F-10: byte output ada di file temp, bukan di RAM.
+    const reopened = await PDFDocument.load(await readFile(stored.filePath), {
+      updateMetadata: false,
+    });
     const sizes = reopened.getPages().map((page) => {
       const { width, height } = page.getSize();
       return [Math.round(width), Math.round(height)];

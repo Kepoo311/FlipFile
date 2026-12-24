@@ -55,8 +55,14 @@ export async function runMerge(request: MergeRequest): Promise<PdfSummary> {
   const merged = await mergePdf(sources, request.order);
   if (!merged.ok) return fail('merge', merged.code);
 
-  const stored = storeOutput({ name: 'gabungan.pdf', mime: 'application/pdf', bytes: merged.value });
-  return stored ? { outputs: [stored], failures: [], canceled: false } : fail('merge', 'LIMIT');
+  const stored = await storeOutput({
+    name: 'gabungan.pdf',
+    mime: 'application/pdf',
+    bytes: merged.value,
+  });
+  return stored.ok
+    ? { outputs: [stored.item], failures: [], canceled: false }
+    : fail('merge', stored.code);
 }
 
 export type SplitRequest = {
@@ -74,9 +80,13 @@ export async function runSplit(request: SplitRequest): Promise<PdfSummary> {
 
   const outputs: OutputItem[] = [];
   for (const file of split.value) {
-    const stored = storeOutput({ name: file.name, mime: 'application/pdf', bytes: file.bytes });
-    if (!stored) return fail(request.source.name, 'LIMIT');
-    outputs.push(stored);
+    const stored = await storeOutput({
+      name: file.name,
+      mime: 'application/pdf',
+      bytes: file.bytes,
+    });
+    if (!stored.ok) return fail(request.source.name, stored.code);
+    outputs.push(stored.item);
   }
   return { outputs, failures: [], canceled: false };
 }
@@ -90,12 +100,14 @@ export async function runRotate(request: RotateRequest): Promise<PdfSummary> {
   const edited = await rotateOrDeletePages(bytes.value, request.edits);
   if (!edited.ok) return fail(request.source.name, edited.code);
 
-  const stored = storeOutput({
+  const stored = await storeOutput({
     name: 'hasil.pdf',
     mime: 'application/pdf',
     bytes: edited.value,
   });
-  return stored ? { outputs: [stored], failures: [], canceled: false } : fail('hasil', 'LIMIT');
+  return stored.ok
+    ? { outputs: [stored.item], failures: [], canceled: false }
+    : fail('hasil', stored.code);
 }
 
 export type ImagesToPdfRequest = {
@@ -127,6 +139,12 @@ export async function runImagesToPdf(request: ImagesToPdfRequest): Promise<PdfSu
   const pdf = await imagesToPdf(loaded);
   if (!pdf.ok) return fail('images', pdf.code);
 
-  const stored = storeOutput({ name: 'gambar.pdf', mime: 'application/pdf', bytes: pdf.value });
-  return stored ? { outputs: [stored], failures: [], canceled: false } : fail('images', 'LIMIT');
+  const stored = await storeOutput({
+    name: 'gambar.pdf',
+    mime: 'application/pdf',
+    bytes: pdf.value,
+  });
+  return stored.ok
+    ? { outputs: [stored.item], failures: [], canceled: false }
+    : fail('images', stored.code);
 }

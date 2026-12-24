@@ -127,7 +127,7 @@ export async function runConversion(
           continue;
         }
 
-        const stored = storeOutput({
+        const stored = await storeOutput({
           name:
             autoNames?.[index] ??
             `${stripExtension(file.name)}.${converted.value.extension}`,
@@ -138,11 +138,11 @@ export async function runConversion(
           ...(converted.value.quality === undefined ? {} : { quality: converted.value.quality }),
         });
 
-        if (!stored) {
-          failures.push({ fileId: file.id, name: file.name, code: 'LIMIT' });
+        if (!stored.ok) {
+          failures.push({ fileId: file.id, name: file.name, code: stored.code });
           continue;
         }
-        outputs.push(stored);
+        outputs.push(stored.item);
       } catch {
         failures.push({ fileId: file.id, name: file.name, code: 'NO_ACCESS' });
       }

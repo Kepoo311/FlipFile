@@ -88,12 +88,9 @@ const _outputDir = new Directory(Paths.cache, 'outputs');
 let _outputSequence = 0;
 
 let _outputs: ProcessOutput[] = [];
-// ponytail: bytes kept in memory; clear with mobileReset() between jobs
-let _outputBytes: Map<number, Uint8Array> = new Map();
 
 export function mobileReset(): void {
   _outputs = [];
-  _outputBytes = new Map();
   _outputSequence = 0;
   try {
     _outputDir.list().forEach((f) => f.delete());
@@ -128,7 +125,6 @@ function _store(
     output.errorCode = diskErrorCode(error);
   }
   _outputs.push(output);
-  _outputBytes.set(_outputSequence, bytes);
   return output;
 }
 

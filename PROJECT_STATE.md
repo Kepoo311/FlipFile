@@ -6,7 +6,7 @@
 
 | Bidang | Nilai sekarang |
 |---|---|
-| Terakhir diperbarui | 2026-12-24 UTC · S034 (F-06 selesai: harness keluar dari bundel rilis; F-10 menunggu) |
+| Terakhir diperbarui | 2026-12-24 UTC · S035 (F-10 selesai: output desktop ke disk + single-instance lock; D-020) |
 | Target | V1 lokal · Windows dan Android · `app.flipfile.converter` |
 | Fase berikutnya | Tidak ada fase lanjutan dalam cakupan V1 — Fase 4 selesai, **G4 PASS**. Sisa opsional: publikasi rilis (butuh keputusan & izin terpisah), pembersihan `INTERNET` dari manifest bila pemilik menginginkan, uji perangkat Android fisik. |
 | Tugas berikutnya | **Tidak ada tugas wajib** — Fase 4 selesai. Bila pemilik ingin rilis: beri tanda tangan installer (D-016 saat ini NotSigned), publikasikan `release/installer/FlipFile-Setup-0.1.0.exe` dan `release/Android/FlipFile-0.1.0.apk`; hanya atas permintaan eksplisit. |
@@ -15,7 +15,7 @@
 | Kode aplikasi | `shared/` (core F1 + `pages.ts` + `batch.ts` + `renameBatch` per-item), `desktop/` (F2.x + `autoName` + tombol Ulangi yang gagal + gate harness `batchAutoName`/`retryFailed`/`keyboardNav`/`themeMidWork`), `mobile/` (F3.x + `src/services/result-summary.ts` + ikon `assets/icon.png`/`adaptive-icon.png`). |
 | Branch / revisi | Bukan repo Git (tidak ada `.git`); tidak ada commit. |
 | Hambatan aktif | Tidak ada. D-016 (tanpa code signing) diputuskan pemilik; D-005 dipilih (native). Catatan: `mobile/android/` masih gitignored (dihasilkan prebuild), jadi F3.2–F3.4 harus mendokumentasikan `expo prebuild` + build lokal dengan `scripts/with-jdk17.mjs`. |
-| Verifikasi aplikasi | `npm run check` (S032): 72 shared / **76 desktop** / **38 mobile**; `smoke:desktop:phase2` **26/26** (termasuk `batchAutoName`, `retryFailed`, `keyboardNav`, `themeMidWork`, `narrowZoom`). Android: APK release `android36` mode pesawat — E-054 (batch/batal/ulang), E-055 (total, ikon, tema gelap), E-056 (font 1.3, rotasi potret). Belum: F4.3, F4.4. |
+| Verifikasi aplikasi | `npm run check` (S035): 72 shared / **85 desktop** / **38 mobile**; `smoke:desktop:phase2` **26/26** (termasuk `batchAutoName`, `retryFailed`, `keyboardNav`, `themeMidWork`, `narrowZoom`). Android: APK release `android36` mode pesawat — E-054 (batch/batal/ulang), E-055 (total, ikon, tema gelap), E-056 (font 1.3, rotasi potret). Belum: F4.3, F4.4. |
 
 ### Langkah berikutnya
 
@@ -486,3 +486,11 @@ Saat menutup sesi, perbarui juga §1–6 dan checklist `plan.md`. Jika pekerjaan
 - Tidak teruji oleh smoke ringan rilis (dicatat): 26 alur UI interaktif (dijamin paket harness), eksekusi konversi nyata di paket rilis (hanya keberadaan modul native), dialog/portal sistem.
 - File: lihat commit `006b296`. Belum di-push saat entri ini ditulis (push dilakukan setelah).
 - Berikutnya: **F-10** menunggu pengecekan pemilik atas F-06.
+
+### S035 · 2026-12-24 UTC · F-10 output desktop ke disk + single-instance lock (D-020)
+
+- Tujuan: permintaan pemilik "lanjut ke F-10" (setelah F-06 dicek). Semua koreksi rencana diterapkan: prefix temp unik per userData, single-instance lock per userData + fokus jendela pertama, kuota dicek sebelum tulis + rollback, generation counter saat reset di tengah job, cleanup hanya `rmSync` di `will-quit` (tanpa `preventDefault`), sanitasi nama F-05 tetap dipakai saat `copyFile`, kode error dari `ErrorCode` shared, puncak RAM diukur dengan batch.
+- Perubahan: `desktop/src/main/outputs.ts` ditulis ulang — `StoredOutput.filePath` (bukan `bytes`), `storeOutput` async → `StoreResult { ok, item | code }`, folder temp `mkdtemp(join(temp, 'flipfile-out-<sha1(userData)[0:8]>-'))`, file `${id}.bin` via `.part` → `rename`, `reservedBytes` sebagai kuota 400 MB (rollback saat gagal), `generation` naik di `resetOutputs`, `cleanupStaleOutputs()` (start), `cleanupOutputsSync()` (`will-quit`), `saveOutputs` memakai `copyFile(..., COPYFILE_EXCL)` + sufiks `(2)` dst + `sanitizeOutputName`. Pemanggil async: `image/jobs.ts`, `pdf/jobs.ts`, `ipc.ts` (`store-rendered`). `index.ts`: `requestSingleInstanceLock`, `second-instance` fokus jendela, `cleanupStaleOutputs` di `whenReady`, `cleanupOutputsSync` di `will-quit`. `mobile/src/engine.ts`: `_outputBytes` dihapus (tidak pernah dibaca). Tes: `save-outputs.test.ts` 19 tes (cleanup start/keluar, reset + kuota, file temp hilang → SAVE_FAILED, generasi lama, nama ID acak, sanitasi nama), `pdf-jobs.test.ts` membaca file temp. Dokumen: README batas temp + single-instance, TECH_SPEC §6 (D-020), `AUDIT_FIXES.md` F-10 selesai.
+- Verifikasi: **PASS** — `npm run check` EXIT=0 (**72 shared / 85 desktop / 38 mobile**); `smoke:desktop:phase2` 26/26; `package:desktop` + `verify:release` lolos (156 entri) + `smoke:desktop:release` OK; `package:desktop:harness` + `verify:release` gagal sesuai harapan (sanity); `installer:desktop` + `smoke:desktop:installer` OK. Uji aplikasi terpaket (CDP): stale prefix dihapus saat start, prefix lain tetap, instance kedua `exit 0`, `Browser.close` → folder temp aktif hilang. RSS batch 10×20 MB: lama +200 MB → baru 0 MB.
+- **NOT_RUN:** disk penuh nyata (jalur `ENOSPC` ada di kode, diuji lewat jalur gagal lain), reset di tengah job nyata (unit).
+- Lanjut: **BATCH 4** — F-12, F-13, F-14, F-15, F-18, F-17, F-16 (laporan opsi upgrade). Menunggu persetujuan pemilik.
