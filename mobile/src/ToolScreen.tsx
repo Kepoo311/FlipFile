@@ -29,6 +29,7 @@ import { PageGrid, usePdfThumbs } from './PageGrid';
 import { Preview } from './Preview';
 import { compactRange } from './services/page-range';
 import { lockedCustomSize } from './services/resize-plan';
+import { targetMaxBytes } from './services/target-bytes';
 import { sizeComparison } from './services/result-summary';
 import { mobileRegistry, pickFiles } from './services/file-picker';
 import {
@@ -164,9 +165,10 @@ function buildOptions(choice: ImageChoice, format: ImageFormat): ImageOptions | 
 
   if (choice.compressMode === 'target') {
     // Target ukuran berlaku untuk semua format (PNG lossless akan melaporkan TARGET_UNMET).
-    const kb = Number(choice.targetKb);
-    if (!Number.isInteger(kb) || kb < 1) return null;
-    raw['compression'] = { mode: 'target', maxBytes: kb * 1024 };
+    const maxBytes = targetMaxBytes(Number(choice.targetKb));
+    if (maxBytes === null) return null;
+    // SPEC §6 poin 5: KB = 1.000 byte (sama dengan desktop dan formatBytes).
+    raw['compression'] = { mode: 'target', maxBytes };
   } else if (format !== 'png') {
     raw['compression'] = { mode: 'quality', quality: Number(choice.quality) };
   }
