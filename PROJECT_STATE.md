@@ -6,7 +6,7 @@
 
 | Bidang | Nilai sekarang |
 |---|---|
-| Terakhir diperbarui | 2026-12-24 UTC · S030 (PERSIAPAN perbaikan audit: AUDIT_FIXES.md dibuat; menunggu persetujuan git init + BATCH 1) |
+| Terakhir diperbarui | 2026-12-24 UTC · S031 (perbaikan audit BATCH 1 selesai: F-11, F-01, F-02; repo publik github.com/Kepoo311/FlipFile) |
 | Target | V1 lokal · Windows dan Android · `app.flipfile.converter` |
 | Fase berikutnya | Tidak ada fase lanjutan dalam cakupan V1 — Fase 4 selesai, **G4 PASS**. Sisa opsional: publikasi rilis (butuh keputusan & izin terpisah), pembersihan `INTERNET` dari manifest bila pemilik menginginkan, uji perangkat Android fisik. |
 | Tugas berikutnya | **Tidak ada tugas wajib** — Fase 4 selesai. Bila pemilik ingin rilis: beri tanda tangan installer (D-016 saat ini NotSigned), publikasikan `release/installer/FlipFile-Setup-0.1.0.exe` dan `release/Android/FlipFile-0.1.0.apk`; hanya atas permintaan eksplisit. |
@@ -15,7 +15,7 @@
 | Kode aplikasi | `shared/` (core F1 + `pages.ts` + `batch.ts` + `renameBatch` per-item), `desktop/` (F2.x + `autoName` + tombol Ulangi yang gagal + gate harness `batchAutoName`/`retryFailed`/`keyboardNav`/`themeMidWork`), `mobile/` (F3.x + `src/services/result-summary.ts` + ikon `assets/icon.png`/`adaptive-icon.png`). |
 | Branch / revisi | Bukan repo Git (tidak ada `.git`); tidak ada commit. |
 | Hambatan aktif | Tidak ada. D-016 (tanpa code signing) diputuskan pemilik; D-005 dipilih (native). Catatan: `mobile/android/` masih gitignored (dihasilkan prebuild), jadi F3.2–F3.4 harus mendokumentasikan `expo prebuild` + build lokal dengan `scripts/with-jdk17.mjs`. |
-| Verifikasi aplikasi | Desktop: `npm run check` 72 shared / 73 desktop / 21 mobile (S029); `smoke:desktop:phase2` **26/26** (termasuk `batchAutoName`, `retryFailed`, `keyboardNav`, `themeMidWork`, `narrowZoom`). Android: APK release `android36` mode pesawat — E-054 (batch/batal/ulang), E-055 (total, ikon, tema gelap), E-056 (font 1.3, rotasi potret). Belum: F4.3, F4.4. |
+| Verifikasi aplikasi | `npm run check` (S031): 72 shared / 73 desktop / **33 mobile**; `smoke:desktop:phase2` **26/26** (termasuk `batchAutoName`, `retryFailed`, `keyboardNav`, `themeMidWork`, `narrowZoom`). Android: APK release `android36` mode pesawat — E-054 (batch/batal/ulang), E-055 (total, ikon, tema gelap), E-056 (font 1.3, rotasi potret). Belum: F4.3, F4.4. |
 
 ### Langkah berikutnya
 
@@ -447,3 +447,14 @@ Saat menutup sesi, perbarui juga §1–6 dan checklist `plan.md`. Jika pekerjaan
 - `.gitignore` saat ini sudah mengecualikan `node_modules/`, `out/`, `dist/`, `coverage/`, `artifacts/`, `*.tsbuildinfo`, `.expo/`, `mobile/android/` (termasuk `debug.keystore`), `release/`, `*.log`, `npm-debug.*`, `.env*.local`. Tidak ada `.env*` maupun keystore di luar `mobile/android/`.
 - File baru: `AUDIT_FIXES.md` (tabel F-01…F-18 + kolom Status/Bukti/Commit, semua `Belum dikerjakan` kecuali F-03 `Ditutup kebijakan (D-019)`). File diubah: `PROJECT_STATE.md` (header + entri ini).
 - Lanjut: setelah persetujuan, BATCH 1 — F-11 + F-01 + F-02 (tes dulu harus gagal, lalu perbaiki resize Android: rasio terjaga, tanpa upscale 1080p, 4000×3000 → 1440×1080, potret tidak gepeng, Kunci rasio berfungsi).
+
+### S031 · 2026-12-24 UTC · Repo Git publik + perbaikan audit BATCH 1 (F-11, F-01, F-02)
+
+- Tujuan: permintaan pemilik "lanjutkan, sekalian buatkan repo public bernama FlipFile, lalu push per tahap". Git belum ada; `.gitignore` ditambah pola keystore/secret (`*.keystore`, `*.jks`, `*.p12`, `*.pem`, `.env`, `.env.*`, `!.env.example`) dan build Gradle modul native (`mobile/modules/*/android/{build,.cxx,.gradle}/`). `git init -b main`, commit baseline `199eaaa` (146 file, 2,1 MB, tanpa keystore/log/`node_modules`), repo publik dibuat dengan `gh repo create FlipFile --public --source=. --remote=origin --push` → **https://github.com/Kepoo311/FlipFile**.
+- **BATCH 1:**
+  - `159f817` **F-11** — modul murni `mobile/src/services/resize-plan.ts` (`resizeAction`, `lockedCustomSize`, `resizeActionFor`) + `mobile/test/resize-plan.test.ts` (12 tes). RED terbukti: implementasi lama menggagalkan 5 tes.
+  - `7a94d64` **F-01** — `mobile/src/adapters/image-native.ts` memakai `resizeAction`: 1080p muat-dalam tanpa crop/upscale (4000×3000 → 1440×1080; potret 1080×3840 → 540×1920; 320×240 tetap), kustom berkunci mengirim satu sisi. **Koreksi klaim lama:** E-053 menyebut "resize 1080p (`big.png` 4000×3000 → 1920×1080)" sebagai PASS — angka itu justru bukti distorsi (rasio 4:3 → 16:9); perilaku itu kini diperbaiki dan dikunci tes.
+  - `e783ceb` **F-02** — `mobile/src/ToolScreen.tsx`: `Image.getSize(selectedFileUri)` → `sourceSize`; `handleWidthChange`/`handleHeightChange` memakai `lockedCustomSize` saat "Kunci rasio" aktif; toggle kunci menyelaraskan tinggi dari lebar yang ada.
+  - `3145a37` docs: `AUDIT_FIXES.md` status + bukti + hash commit + log BATCH 1.
+- Verifikasi: `npm run check` EXIT=0 — lint bersih, typecheck 3 workspace bersih, **72 shared / 73 desktop / 33 mobile**. **NOT_RUN:** build APK release baru dan uji UI di emulator (Kunci rasio/1080p nyata); APK lama di `release/Android/FlipFile-0.1.0.apk` belum memuat perbaikan ini.
+- Berikutnya: **BATCH 2** (F-05, F-04, F-08, F-09, F-07) — menunggu persetujuan pemilik setelah laporan batch.
