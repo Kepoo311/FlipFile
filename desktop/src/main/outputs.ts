@@ -180,6 +180,8 @@ export async function storeOutput(
   }
   const startedGeneration = generation;
   reservedBytes += size;
+  let filePath: string | null = null;
+  let partPath: string | null = null;
   try {
     const dir = await ensureTempRoot();
     if (startedGeneration !== generation) {
@@ -189,10 +191,11 @@ export async function storeOutput(
     }
     sequence += 1;
     const id = `o${generation}-${sequence}`;
-    const filePath = join(dir, `${id}.bin`);
-    const partPath = `${filePath}.part`;
+    filePath = join(dir, `${id}.bin`);
+    partPath = `${filePath}.part`;
     await writeFile(partPath, input.bytes, { flag: 'wx' });
     await rename(partPath, filePath);
+    partPath = null;
     if (startedGeneration !== generation) {
       // Reset terjadi saat menulis: hapus file dan jangan masukkan ke daftar.
       await rm(filePath, { force: true }).catch(() => undefined);
@@ -215,6 +218,9 @@ export async function storeOutput(
     return { ok: true, item: toPublic(item) };
   } catch (error) {
     if (startedGeneration === generation) reservedBytes -= size;
+    // Jangan tinggalkan .part (atau file yang sudah di-rename) saat gagal.
+    if (partPath) await rm(partPath, { force: true }).catch(() => undefined);
+    if (filePath) await rm(filePath, { force: true }).catch(() => undefined);
     return { ok: false, code: errorCode(error) };
   }
 }
