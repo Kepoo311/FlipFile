@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -11,6 +11,7 @@ import {
   resetOutputs,
   saveOutputs,
   storeOutput,
+  validateRenderedOutput,
 } from '../src/main/outputs';
 
 let dir = '';
@@ -121,5 +122,46 @@ describe('saveOutputs (C8)', () => {
     // Sisa ruang menyusut sebesar yang sudah tersimpan.
     expect(canStore(MAX_TOTAL_OUTPUT_BYTES - 1024)).toBe(true);
     expect(canStore(MAX_TOTAL_OUTPUT_BYTES - 1023)).toBe(false);
+  });
+
+  it('menolak nama keluaran yang mencoba keluar folder tujuan (F-05)', async () => {
+    const bad = '../../luar.pdf';
+    const stored = storeOutput({ name: bad, mime: 'application/pdf', bytes: new Uint8Array([1]) });
+    expect(stored).not.toBeNull();
+    const result = await saveOutputs([stored?.id ?? ''], dir);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    // Nama disanitasi menjadi satu segmen di dalam folder tujuan.
+    expect(result.value.saved[0]?.name).not.toContain('/');
+    expect(result.value.saved[0]?.name).not.toContain('..');
+    expect(result.value.failed).toEqual([]);
+    const parent = await readdir(join(dir, '..'));
+    expect(parent).not.toContain('luar.pdf');
+  });
+
+  it('sanitasi nama absolut, backslash, dan NUL saat menyimpan', async () => {
+    for (const bad of ['C:\\Windows\\system.pdf', 'a\\b.pdf', 'x\u0000y.pdf']) {
+      resetOutputs();
+      const stored = storeOutput({ name: bad, mime: 'application/pdf', bytes: new Uint8Array([1]) });
+      expect(stored).not.toBeNull();
+      const result = await saveOutputs([stored?.id ?? ''], dir);
+      expect(result.ok).toBe(true);
+      if (!result.ok) continue;
+      const name = result.value.saved[0]?.name ?? '';
+      expect(name).not.toContain('/');
+      expect(name).not.toContain('\\');
+      expect(name).not.toContain('\u0000');
+    }
+  });
+
+  it('validateRenderedOutput menolak nama/mime tidak sah dari renderer (F-05)', () => {
+    expect(validateRenderedOutput('halaman_1.png', 'image/png')).toBe('halaman_1.png');
+    expect(validateRenderedOutput('../../luar.png', 'image/png')).toBe('luar.png');
+    expect(validateRenderedOutput('C:\\tmp\\x.png', 'image/png')).toBe('x.png');
+    expect(validateRenderedOutput('a\u0000b.png', 'image/png')).toBe('ab.png');
+    expect(validateRenderedOutput('', 'image/png')).toBeNull();
+    expect(validateRenderedOutput('halaman_1.png', 'text/html')).toBeNull();
+    expect(validateRenderedOutput(123, 'image/png')).toBeNull();
+    expect(validateRenderedOutput('halaman_1.png', null)).toBeNull();
   });
 });

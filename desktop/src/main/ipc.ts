@@ -15,7 +15,7 @@ import {
 } from '../common/api';
 import { infoFromPath, type ImageInfo } from './image/convert';
 import { cancelJob, runConversion, type ImageJobTool } from './image/jobs';
-import { resetOutputs, saveOutputs, storeOutput } from './outputs';
+import { resetOutputs, saveOutputs, storeOutput, validateRenderedOutput } from './outputs';
 import { runImagesToPdf, runMerge, runRotate, runSplit } from './pdf/jobs';
 import { addPaths, clearRegistry, getEntryItem, getEntryPath, readPreview, removeFile } from './registry';
 
@@ -325,9 +325,13 @@ export function registerIpcHandlers(): void {
       ) {
         return invalid('render');
       }
+      const safeName = validateRenderedOutput(page['name'], page['mime']);
+      if (!safeName) {
+        return invalid('render');
+      }
       const stored = storeOutput({
-        name: page['name'],
-        mime: page['mime'],
+        name: safeName,
+        mime: page['mime'] as string,
         bytes: page['bytes'],
       });
       if (!stored) {

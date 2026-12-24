@@ -1,7 +1,7 @@
 import { open, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import type { ErrorCode, Result } from '@flipfile/shared';
+import { sanitizeBaseName, type ErrorCode, type Result } from '@flipfile/shared';
 
 export type StoredOutput = {
   id: string;
@@ -52,10 +52,14 @@ export function storeOutput(
   if (!canStore(input.bytes.length)) {
     return null;
   }
+  const safeName = sanitizeOutputName(input.name);
+  if (!safeName) {
+    return null;
+  }
   sequence += 1;
   const item: StoredOutput = {
     id: `o${sequence}`,
-    name: input.name,
+    name: safeName,
     mime: input.mime,
     sizeBytes: input.bytes.length,
     ...(input.originalName === undefined ? {} : { originalName: input.originalName }),
@@ -89,6 +93,33 @@ function toPublic(item: StoredOutput): OutputItem {
 
 export function listOutputs(): OutputItem[] {
   return [...outputs.values()].map(toPublic);
+}
+
+/**
+ * Nama keluaran selalu satu segmen berkas yang aman: buang pemisah jalur,
+ * karakter kontrol, dan nama perangkat Windows (F-05). `../`, nama absolut,
+ * backslash dan NUL tidak pernah sampai ke `join(directory, name)`.
+ */
+export function sanitizeOutputName(raw: string): string | null {
+  if (typeof raw !== 'string' || raw.length === 0 || raw.length > 255) return null;
+  // Ambil segmen terakhir bila ada pemisah jalur, lalu bersihkan sisa karakter.
+  const lastSegment = raw.split(/[\\/]/).pop() ?? '';
+  if (lastSegment.length === 0) return null;
+  const cleaned = sanitizeBaseName(lastSegment);
+  if (cleaned.length === 0 || cleaned === '.' || cleaned === '..') return null;
+  return cleaned;
+}
+
+const RENDERED_MIME = new Set(['image/png', 'image/jpeg', 'image/webp']);
+
+/**
+ * Validasi keluaran render dari renderer sebelum disimpan (F-05).
+ * Mengembalikan nama tersanitasi atau null bila nama/mime tidak sah.
+ */
+export function validateRenderedOutput(name: unknown, mime: unknown): string | null {
+  if (typeof mime !== 'string' || !RENDERED_MIME.has(mime)) return null;
+  if (typeof name !== 'string') return null;
+  return sanitizeOutputName(name);
 }
 
 function splitName(name: string): { base: string; extension: string } {
@@ -138,7 +169,10 @@ export async function saveOutputs(
     let written = false;
 
     for (let attempt = 1; attempt <= 50 && !written; attempt += 1) {
-      const candidate = candidateName(item.name, attempt);
+      const candidate = sanitizeOutputName(candidateName(item.name, attempt));
+      if (!candidate) {
+        break;
+      }
       if (taken.has(candidate.toLowerCase())) {
         continue;
       }
