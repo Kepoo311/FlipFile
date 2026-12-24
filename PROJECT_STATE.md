@@ -6,7 +6,7 @@
 
 | Bidang | Nilai sekarang |
 |---|---|
-| Terakhir diperbarui | 2026-12-24 UTC · S033 (verifikasi susulan BATCH 2 lengkap; rencana BATCH 3 direvisi menunggu persetujuan) |
+| Terakhir diperbarui | 2026-12-24 UTC · S034 (F-06 selesai: harness keluar dari bundel rilis; F-10 menunggu) |
 | Target | V1 lokal · Windows dan Android · `app.flipfile.converter` |
 | Fase berikutnya | Tidak ada fase lanjutan dalam cakupan V1 — Fase 4 selesai, **G4 PASS**. Sisa opsional: publikasi rilis (butuh keputusan & izin terpisah), pembersihan `INTERNET` dari manifest bila pemilik menginginkan, uji perangkat Android fisik. |
 | Tugas berikutnya | **Tidak ada tugas wajib** — Fase 4 selesai. Bila pemilik ingin rilis: beri tanda tangan installer (D-016 saat ini NotSigned), publikasikan `release/installer/FlipFile-Setup-0.1.0.exe` dan `release/Android/FlipFile-0.1.0.apk`; hanya atas permintaan eksplisit. |
@@ -477,3 +477,12 @@ Saat menutup sesi, perbarui juga §1–6 dan checklist `plan.md`. Jika pekerjaan
 - `npm run smoke:desktop:phase2` 26/26; `smoke:desktop:package` 26/26; `installer:desktop` OK (129.115.806 B); `smoke:desktop:installer` OK (stepCount 26).
 - F-04 diuji di emulator `android36` dengan ADB root: file cache `tiga.pdf` dihapus sebelum Gabungkan → `Sebagian gagal` + `tiga.pdf: Folder tidak bisa ditulis. Pilih lokasi lain.` (per file, tidak digabung diam-diam). F-09 tetap lewat tes unit. Terlihat 5 `flatten-*.jpg` menumpuk di cache (bukti F-13).
 - Rencana BATCH 3 (F-06 lalu F-10) sudah diverifikasi tiap poinnya di kode dan diperbarui; **menunggu persetujuan pemilik sebelum eksekusi**.
+
+### S034 · 2026-12-24 UTC · F-06 harness keluar dari bundel rilis
+
+- Tujuan: permintaan pemilik BATCH 3 urutan F-06 dulu (murni pemindahan), berhenti untuk dicek sebelum F-10; keputusan (b) paket uji berharness 26 langkah + smoke ringan paket/installer rilis; koreksi: penanda persis bukan regex `gate[A-Z]`.
+- Perubahan: `desktop/src/main/harness/run.ts` (1.627 baris, seluruh harness + `runHarness`), `desktop/src/main/index.ts` 1.718 → 95 baris dengan `import('./harness/run')` dinamis; `desktop/src/main/read-pdf-hook.ts` (hook uji `setReadPdfHook`/`takeReadPdfHook`, menggantikan env var `FLIPFILE_HANG_READ_PDF` di `ipc.ts`); `desktop/electron.vite.config.ts` `defineConfig(({mode}) => ...)` + `main.define.__FLIPFILE_HARNESS__`; `desktop/package.json` `build:harness`; `scripts/package-desktop.mjs` `--harness` → `release/FlipFile-harness-win32-x64` + fix scanner dependensi mengabaikan chunk relatif `./run-*.js`; `scripts/smoke-desktop.mjs` memakai `build:harness`; `scripts/smoke-package.mjs` 26 langkah di paket harness lalu verifikasi bundel + smoke ringan rilis; `scripts/smoke-installer.mjs` verifikasi bundel + smoke ringan pada aplikasi terpasang; script baru `scripts/verify-release-bundle.mjs` (nama penanda persis) dan `scripts/smoke-release.mjs` (CDP via `fetch`+`WebSocket` bawaan Node 22, tanpa dependensi baru); root scripts `build:harness` (desktop), `package:desktop:harness`, `verify:release`, `smoke:desktop:release`.
+- Verifikasi: **PASS** — `npm run build` rilis: `desktop/out/main/index.js` tanpa `runPhase2Test`/`PHASE2_STEP`/`gatePreviewFill`/`disableHardwareAcceleration` (grep 0), hanya 1 file main; `package:desktop:harness` → 26/26 (`FLIPFILE_PACKAGE_SMOKE_OK`); `verify:release` gagal pada paket harness (deteksi `runHarness`, `runPhase2Test`, `./run-*.js`) dan lolos pada rilis (156 entri asar); `smoke:desktop:release` OK (teks beranda, 21 metode preload, 0 jaringan, `--phase2-test` diabaikan); `smoke:desktop:phase2` 26/26; `smoke:desktop` OK; `installer` 129.107.797 B + `smoke:desktop:installer` OK (`bundleVerify true`, `launchOk true`, `uninstallOk true`); `npm run check` EXIT=0 (72 shared / 76 desktop / 38 mobile).
+- Tidak teruji oleh smoke ringan rilis (dicatat): 26 alur UI interaktif (dijamin paket harness), eksekusi konversi nyata di paket rilis (hanya keberadaan modul native), dialog/portal sistem.
+- File: lihat commit `006b296`. Belum di-push saat entri ini ditulis (push dilakukan setelah).
+- Berikutnya: **F-10** menunggu pengecekan pemilik atas F-06.
