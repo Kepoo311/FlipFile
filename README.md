@@ -11,9 +11,9 @@ flipfile/
 ├── shared/     @flipfile/shared   core portabel: tipe, validasi, helper, operasi PDF (pdf-lib)
 ├── desktop/    @flipfile/desktop  Electron + React + Vite + Tailwind (proses utama: sharp, pdf-lib)
 ├── mobile/     @flipfile/mobile   Expo Android: modul native PdfRenderer (modules/pdf-probe), expo-image-manipulator, pdf-lib
-└── scripts/    smoke-desktop.mjs, smoke-package.mjs, smoke-installer.mjs, package-desktop.mjs,
-                package-installer.mjs, with-jdk17.mjs, make-icon.mjs,
-                build-pdfjs-webview.mjs (warisan pra-D-005, tidak dipakai)
+└── scripts/    smoke-desktop.mjs, smoke-package.mjs, smoke-installer.mjs, smoke-release.mjs,
+                package-desktop.mjs, package-installer.mjs, verify-release-bundle.mjs,
+                with-jdk17.mjs, make-icon.mjs
 ```
 
 ## Prasyarat
