@@ -1,9 +1,11 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 import { BrowserWindow, app } from 'electron';
 
 import { allowSender, registerIpcHandlers } from './ipc';
+import { isAllowedNavigation } from './navigation-guard';
 import { cleanupOutputsSync, cleanupStaleOutputs } from './outputs';
 
 declare const __FLIPFILE_HARNESS__: boolean;
@@ -64,11 +66,20 @@ function createWindow(): BrowserWindow {
 
   allowSender(window.webContents);
 
+  // F-14: tolak jendela baru dan navigasi keluar dari halaman aplikasi.
+  const devServerUrl = process.env['ELECTRON_RENDERER_URL'];
+  const appUrl = devServerUrl ?? pathToFileURL(join(__dirname, '../renderer/index.html')).toString();
+  window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  window.webContents.on('will-navigate', (event, url) => {
+    if (!isAllowedNavigation(url, appUrl)) {
+      event.preventDefault();
+    }
+  });
+
   window.once('ready-to-show', () => {
     window.show();
   });
 
-  const devServerUrl = process.env['ELECTRON_RENDERER_URL'];
   if (devServerUrl) {
     void window.loadURL(devServerUrl);
   } else {
