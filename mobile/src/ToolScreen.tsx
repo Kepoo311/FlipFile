@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Image,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -27,6 +28,7 @@ import { runProcess, type ProcessFailure, type ProcessOutput, type ProcessResult
 import { PageGrid, usePdfThumbs } from './PageGrid';
 import { Preview } from './Preview';
 import { compactRange } from './services/page-range';
+import { lockedCustomSize } from './services/resize-plan';
 import { sizeComparison } from './services/result-summary';
 import { mobileRegistry, pickFiles } from './services/file-picker';
 import {
@@ -215,6 +217,7 @@ export function ToolScreen({
   const [pageEntries, setPageEntries] = useState<PageEntry[]>([]);
   const [selectedPageKey, setSelectedPageKey] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [sourceSize, setSourceSize] = useState<{ width: number; height: number } | null>(null);
 
   // Gambar ke PDF tidak memakai grid halaman (desktop pun tidak): setiap gambar
   // hanya punya satu "halaman", sehingga label nomor halaman akan berulang "1".
@@ -239,6 +242,25 @@ export function ToolScreen({
     if (!selectedFile) return null;
     return mobileRegistry.getEntry(selectedFile.id)?.cacheUri ?? null;
   }, [selectedFile, files]);
+
+  useEffect(() => {
+    // Dimensi sumber gambar terpilih untuk menghitung sisi lain saat "Kunci rasio"
+    // aktif (F-02). Dibatalkan bila pilihan berganti sebelum selesai.
+    let cancelled = false;
+    setSourceSize(null);
+    if (!selectedFileUri || selectedFile?.kind === 'pdf') return;
+    const load = Image.getSize(selectedFileUri);
+    if (load && typeof (load as Promise<{ width: number; height: number }>).then === 'function') {
+      void (load as Promise<{ width: number; height: number }>)
+        .then((size) => {
+          if (!cancelled) setSourceSize({ width: size.width, height: size.height });
+        })
+        .catch(() => undefined);
+    }
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedFile?.kind, selectedFileUri]);
 
   const selectedEntry = useMemo<PageEntry | null>(
     () => pageEntries.find((entry) => pageKey(entry) === selectedPageKey) ?? null,
@@ -353,6 +375,39 @@ export function ToolScreen({
   const isImageBatch =
     tool.id === 'convert' || tool.id === 'compress' || tool.id === 'resize';
   const sizeLine = sizeComparison(outputs);
+
+  const handleWidthChange = useCallback(
+    (value: string) => {
+      setChoice((c) => {
+        if (!c.lockRatio || !sourceSize || !/^\d+$/.test(value)) return { ...c, width: value };
+        const next = lockedCustomSize(sourceSize, 'width', Number(value));
+        return { ...c, width: value, height: String(next.height) };
+      });
+    },
+    [sourceSize],
+  );
+
+  const handleHeightChange = useCallback(
+    (value: string) => {
+      setChoice((c) => {
+        if (!c.lockRatio || !sourceSize || !/^\d+$/.test(value)) return { ...c, height: value };
+        const next = lockedCustomSize(sourceSize, 'height', Number(value));
+        return { ...c, width: String(next.width), height: value };
+      });
+    },
+    [sourceSize],
+  );
+
+  const handleToggleLockRatio = useCallback(() => {
+    setChoice((c) => {
+      const next = { ...c, lockRatio: !c.lockRatio };
+      // Saat kunci diaktifkan, tinggi diselaraskan dengan lebar yang sudah ada.
+      if (next.lockRatio && sourceSize && /^\d+$/.test(c.width)) {
+        next.height = String(lockedCustomSize(sourceSize, 'width', Number(c.width)).height);
+      }
+      return next;
+    });
+  }, [sourceSize]);
   const canRun = files.length > 0 && !busy && (tool.id !== 'merge' || files.length >= 2);
 
   const runJob = useCallback(
@@ -915,14 +970,14 @@ export function ToolScreen({
                     <Field
                       label="Lebar (px)"
                       value={choice.width}
-                      onChange={(width) => setChoice((c) => ({ ...c, width }))}
+                      onChange={handleWidthChange}
                       palette={palette}
                       keyboardType="number-pad"
                     />
                     <Field
                       label="Tinggi (px)"
                       value={choice.height}
-                      onChange={(height) => setChoice((c) => ({ ...c, height }))}
+                      onChange={handleHeightChange}
                       palette={palette}
                       keyboardType="number-pad"
                     />
@@ -931,7 +986,7 @@ export function ToolScreen({
                     label="Kunci rasio"
                     active={choice.lockRatio}
                     palette={palette}
-                    onPress={() => setChoice((c) => ({ ...c, lockRatio: !c.lockRatio }))}
+                    onPress={handleToggleLockRatio}
                   />
                 </>
               ) : null}
