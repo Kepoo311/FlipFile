@@ -18,6 +18,7 @@ import { cancelJob, runConversion, type ImageJobTool } from './image/jobs';
 import { resetOutputs, saveOutputs, storeOutput, validateRenderedOutput } from './outputs';
 import { runImagesToPdf, runMerge, runRotate, runSplit } from './pdf/jobs';
 import { addPaths, clearRegistry, getEntryItem, getEntryPath, readPreview, removeFile } from './registry';
+import { takeReadPdfHook } from './read-pdf-hook';
 
 const allowedSenders = new Set<number>();
 const MAX_PATHS = 200;
@@ -294,8 +295,9 @@ export function registerIpcHandlers(): void {
     if (!isTrusted(event.sender.id) || typeof id !== 'string') {
       return { ok: false as const, code: 'INVALID_INPUT' };
     }
-    if (process.argv.includes('--phase2-test') && process.env['FLIPFILE_HANG_READ_PDF'] === '1') {
-      await new Promise(() => {});
+    const hook = takeReadPdfHook();
+    if (hook) {
+      await hook();
     }
     const path = getEntryPath(id);
     if (!path) return { ok: false as const, code: 'INVALID_INPUT' };

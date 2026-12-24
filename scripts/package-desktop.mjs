@@ -8,7 +8,11 @@ const here = dirname(fileURLToPath(import.meta.url));
 const projectRoot = join(here, '..');
 const desktopDir = join(projectRoot, 'desktop');
 const rootModules = join(projectRoot, 'node_modules');
-const stageDir = join(projectRoot, 'release', 'stage');
+// `--harness`: paket uji berharness (26 langkah) ke release/FlipFile-harness;
+// tanpa flag: paket rilis tanpa harness ke release/FlipFile-win32-x64.
+const harness = process.argv.includes('--harness');
+const projectName = harness ? 'FlipFile-harness' : 'FlipFile';
+const stageDir = harness ? join(projectRoot, 'release', 'stage-harness') : join(projectRoot, 'release', 'stage');
 const outDir = join(projectRoot, 'release');
 
 const env = { ...process.env };
@@ -39,10 +43,11 @@ if (!npmCli) {
   process.exit(1);
 }
 
-const buildCode = await run(process.execPath, [npmCli, 'run', 'build', '-w', '@flipfile/desktop'], {
-  cwd: projectRoot,
-  env,
-});
+const buildCode = await run(
+  process.execPath,
+  [npmCli, 'run', harness ? 'build:harness' : 'build', '-w', '@flipfile/desktop'],
+  { cwd: projectRoot, env },
+);
 if (buildCode !== 0) {
   console.error(`FLIPFILE_PACKAGE_BUILD_FAIL exit=${buildCode}`);
   process.exit(buildCode);
@@ -52,7 +57,11 @@ const desktopPkg = JSON.parse(await readFile(join(desktopDir, 'package.json'), '
 const electronVersion = String(desktopPkg.devDependencies.electron).replace(/^[^0-9]*/, '');
 
 const bundled = new Set(['electron', 'pako']);
-const isRuntimeName = (name) => !name.startsWith('node:') && !bundled.has(name);
+// Chunk relatif hasil code-splitting electron-vite (`./run-xxxx.js`, `./assets/...`)
+// bukan dependensi npm: ikut disalin lewat folder `out/`.
+const isRelativeChunk = (name) => name.startsWith('.') || name.startsWith('/') || /^[A-Za-z]:/.test(name);
+const isRuntimeName = (name) =>
+  !name.startsWith('node:') && !bundled.has(name) && !isRelativeChunk(name);
 
 const resolved = new Map();
 const queue = [];
@@ -125,7 +134,7 @@ const { packager } = await import('@electron/packager');
 const [appPath] = await packager({
   dir: stageDir,
   out: outDir,
-  name: 'FlipFile',
+  name: projectName,
   platform: 'win32',
   arch: 'x64',
   electronVersion,
@@ -145,6 +154,6 @@ const [appPath] = await packager({
   },
 });
 
-const exe = join(appPath, 'FlipFile.exe');
+const exe = join(appPath, `${projectName}.exe`);
 await access(exe);
-console.log(`FLIPFILE_PACKAGE_OK ${JSON.stringify({ appPath, exe, electronVersion })}`);
+console.log(`FLIPFILE_PACKAGE_OK ${JSON.stringify({ appPath, exe, electronVersion, harness })}`);

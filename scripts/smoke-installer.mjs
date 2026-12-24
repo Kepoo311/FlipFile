@@ -23,23 +23,6 @@ if (!existsSync(installer)) {
   process.exit(1);
 }
 
-function waitExit(child, timeoutMs, label) {
-  return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => {
-      child.kill('SIGKILL');
-      reject(new Error(`${label} melewati batas ${timeoutMs} ms`));
-    }, timeoutMs);
-    child.on('error', (error) => {
-      clearTimeout(timer);
-      reject(error);
-    });
-    child.on('exit', (code) => {
-      clearTimeout(timer);
-      resolve(code ?? 1);
-    });
-  });
-}
-
 function runDetached(command, args, options = {}) {
   return new Promise((resolve, reject) => {
     const child = spawn(command, args, { env, ...options });
@@ -100,42 +83,24 @@ if (result.installed) {
     }
   }
 
-  const run = await new Promise((resolve, reject) => {
-    const child = spawn(installedExe, ['--phase2-test', '--disable-gpu'], {
-      cwd: installDir,
-      env,
-      stdio: ['ignore', 'pipe', 'pipe'],
-    });
-    let stdout = '';
-    let stderr = '';
-    child.stdout.on('data', (chunk) => {
-      stdout += chunk;
-    });
-    child.stderr.on('data', (chunk) => {
-      stderr += chunk;
-    });
-    waitExit(child, 420_000, 'phase2 dari installer')
-      .then((code) => resolve({ code, stdout, stderr }))
-      .catch(reject);
-  });
+  // Installer memuat paket RILIS (tanpa harness): verifikasi bundel + smoke
+  // ringan CDP (teks beranda, preload, nol jaringan).
+  const verify = await runDetached(
+    process.execPath,
+    [join(here, 'verify-release-bundle.mjs'), installDir],
+    { cwd: projectRoot },
+  );
+  result.bundleVerify = verify.code === 0;
+  result.bundleVerifyOutput = verify.stdout.trim().slice(0, 2000);
 
-  result.launchExit = run.code;
-  result.launchOk = run.code === 0;
-
-  for (const line of run.stdout.split(/\r?\n/)) {
-    const step = /^PHASE2_STEP (\S+) ok=(true|false) t=([\d.]+)/.exec(line.trim());
-    if (step) {
-      result.steps[step[1]] = { ok: step[2] === 'true', t: Number(step[3]) };
-    }
-    if (line.includes('FLIPFILE_DESKTOP_PHASE2')) {
-      result.phase2Line = line.trim().slice(0, 2000);
-    }
-  }
-
-  result.stepsFailed = Object.entries(result.steps)
-    .filter(([, value]) => !value.ok)
-    .map(([name]) => name);
-  result.stepCount = Object.keys(result.steps).length;
+  const smoke = await runDetached(
+    process.execPath,
+    [join(here, 'smoke-release.mjs'), installedExe],
+    { cwd: projectRoot },
+  );
+  result.launchExit = smoke.code;
+  result.launchOk = smoke.code === 0;
+  result.launchStdout = smoke.stdout.trim().slice(0, 2000);
 
   result.saved = await readdir(join(artifacts, 'out')).catch(() => []);
 }
@@ -168,8 +133,7 @@ const ok =
   result.installExit === 0 &&
   result.installed &&
   result.launchOk === true &&
-  result.stepCount >= 21 &&
-  result.stepsFailed.length === 0 &&
+  result.bundleVerify === true &&
   result.uninstallOk === true &&
   result.shortcutRemoved === true;
 

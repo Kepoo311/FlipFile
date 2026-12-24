@@ -26,9 +26,11 @@ if (!npmCli) {
   process.exit(1);
 }
 
+// Smoke dev memakai build berharness (`--mode harness`): flag build-time
+// __FLIPFILE_HARNESS__ = true. Build rilis (`npm run build`) tidak memuat harness.
 const buildCode = await run(
   process.execPath,
-  [npmCli, 'run', 'build', '-w', '@flipfile/desktop'],
+  [npmCli, 'run', 'build:harness', '-w', '@flipfile/desktop'],
   { cwd: projectRoot, env },
 );
 

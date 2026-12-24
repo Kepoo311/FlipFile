@@ -26,7 +26,10 @@
     "smoke:desktop:package": "node scripts/smoke-package.mjs",
     "installer:desktop": "node scripts/package-installer.mjs",
     "smoke:desktop:installer": "node scripts/smoke-installer.mjs",
-    "jdk:check": "node scripts/with-jdk17.mjs"
+    "jdk:check": "node scripts/with-jdk17.mjs",
+    "package:desktop:harness": "node scripts/package-desktop.mjs --harness",
+    "verify:release": "node scripts/verify-release-bundle.mjs",
+    "smoke:desktop:release": "node scripts/smoke-release.mjs"
   },
   "devDependencies": {
     "@electron/packager": "^20.3.1",

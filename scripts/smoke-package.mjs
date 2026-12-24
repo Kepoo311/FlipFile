@@ -5,7 +5,12 @@ import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const projectRoot = join(here, '..');
-const exe = join(projectRoot, 'release', 'FlipFile-win32-x64', 'FlipFile.exe');
+// Default: paket uji berharness (26 langkah). `--release` memakai paket rilis
+// tanpa harness (akan gagal karena harness tidak ada di sana — lihat smoke-release.mjs).
+const harnessMode = !process.argv.includes('--release');
+const exe = harnessMode
+  ? join(projectRoot, 'release', 'FlipFile-harness-win32-x64', 'FlipFile-harness.exe')
+  : join(projectRoot, 'release', 'FlipFile-win32-x64', 'FlipFile.exe');
 const artifacts = join(projectRoot, 'release', 'artifacts');
 
 const env = { ...process.env };
@@ -91,6 +96,29 @@ try {
   saved = [];
 }
 
+// Paket rilis (tanpa harness): verifikasi bundel + smoke ringan CDP.
+if (harnessMode) {
+  const { spawnSync } = await import('node:child_process');
+  const verify = spawnSync(
+    process.execPath,
+    [join(here, 'verify-release-bundle.mjs')],
+    { cwd: projectRoot, stdio: 'inherit', env },
+  );
+  if (verify.status !== 0) {
+    console.error('FLIPFILE_PACKAGE_RELEASE_BUNDLE_FAIL');
+    process.exit(1);
+  }
+  const releaseSmoke = spawnSync(
+    process.execPath,
+    [join(here, 'smoke-release.mjs')],
+    { cwd: projectRoot, stdio: 'inherit', env },
+  );
+  if (releaseSmoke.status !== 0) {
+    console.error('FLIPFILE_PACKAGE_RELEASE_SMOKE_FAIL');
+    process.exit(1);
+  }
+}
+
 console.log(
-  `FLIPFILE_PACKAGE_SMOKE_OK ${JSON.stringify({ exe, artifacts, saved, present })}`,
+  `FLIPFILE_PACKAGE_SMOKE_OK ${JSON.stringify({ exe, artifacts, saved, present, harness: harnessMode })}`,
 );

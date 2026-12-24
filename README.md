@@ -95,6 +95,8 @@ Uji seluruh alur di jendela nyata:
 npm run smoke:desktop:phase2
 ```
 
+Build smoke dev memakai `npm run build:harness -w @flipfile/desktop` (`electron-vite build --mode harness`) agar harness ada; `npm run build -w @flipfile/desktop` selalu membangun rilis tanpa harness.
+
 Keluaran sukses: `FLIPFILE_DESKTOP_PHASE2 {"ok":true,...}` dengan baris `PHASE2_STEP <nama> ok=true` untuk tiap langkah (**kini 26**):
 
 - sembilan alur alat: `convert`, `webp`, `target`, `resize`, `imageToPdf`, `merge`, `split`, `rotate`, `pdfToImage`;
@@ -114,8 +116,8 @@ npm run package:desktop
 npm run smoke:desktop:package
 ```
 
-- `package:desktop` menjalankan `scripts/package-desktop.mjs`: build `electron-vite`, menelusuri `require(...)` dari `desktop/out/main/index.js` untuk menemukan dependensi runtime (`sharp`, `@img/colour`, `detect-libc`, `semver`, `@img/sharp-win32-x64`), menyalinnya ke `release/stage/node_modules`, lalu memaket dengan `@electron/packager` 20.3.1 (`win32`/`x64`, Electron 45.8.2, ikon `desktop/resources/icon.ico`, `asar.unpack: '{**/node_modules/@img/**,**/*.mjs}'`; paket ini menjadi masukan installer NSIS, D-015). Hasil: `release/FlipFile-win32-x64/FlipFile.exe` + `resources/app.asar` + `resources/app.asar.unpacked/` (modul native `sharp` dan worker `pdf.worker.min-*.mjs`).
-- `smoke:desktop:package` menjalankan `scripts/smoke-package.mjs`: spawn `FlipFile.exe --phase2-test --disable-gpu` dengan `FLIPFILE_ARTIFACTS_DIR=release/artifacts`, memeriksa ketiga file native di `app.asar.unpacked` (menulis `release/artifacts/package-native-check.json`), dan mengharapkan `FLIPFILE_PACKAGE_SMOKE_OK` (26/26 langkah, E-059). Artefak uji paket ada di `release/artifacts/`.
+- `package:desktop` menjalankan `scripts/package-desktop.mjs` (build rilis, tanpa harness; `npm run package:desktop:harness` untuk paket uji berharness): build `electron-vite`, menelusuri `require(...)` dari `desktop/out/main/index.js` untuk menemukan dependensi runtime (`sharp`, `@img/colour`, `detect-libc`, `semver`, `@img/sharp-win32-x64`), menyalinnya ke `release/stage/node_modules`, lalu memaket dengan `@electron/packager` 20.3.1 (`win32`/`x64`, Electron 45.8.2, ikon `desktop/resources/icon.ico`, `asar.unpack: '{**/node_modules/@img/**,**/*.mjs}'`; paket ini menjadi masukan installer NSIS, D-015). Hasil: `release/FlipFile-win32-x64/FlipFile.exe` + `resources/app.asar` + `resources/app.asar.unpacked/` (modul native `sharp` dan worker `pdf.worker.min-*.mjs`).
+- `smoke:desktop:package` menjalankan `scripts/smoke-package.mjs` terhadap **paket uji berharness** `release/FlipFile-harness-win32-x64/FlipFile-harness.exe` (`npm run package:desktop:harness`, build `--mode harness`): 26/26 langkah `PHASE2_STEP`, memeriksa file native di `app.asar.unpacked` (`release/artifacts/package-native-check.json`), lalu menjalankan **verifikasi bundel rilis** (`npm run verify:release` → `scripts/verify-release-bundle.mjs`: `app.asar` + `app.asar.unpacked` tidak memuat penanda harness) dan **smoke ringan rilis** (`npm run smoke:desktop:release` → `scripts/smoke-release.mjs`, CDP lewat `fetch`+`WebSocket` bawaan Node: teks beranda, jembatan preload `window.flipfile`, nol permintaan jaringan, `--phase2-test` diabaikan). Harness hanya ikut di build `--mode harness` (flag build-time `__FLIPFILE_HARNESS__` di `desktop/electron.vite.config.ts`), jadi paket rilis `release/FlipFile-win32-x64/` tidak memuat `runPhase2Test`, gate*, maupun `FLIPFILE_HANG_READ_PDF`.
 - `release/` sudah di-`.gitignore`. Paket memakai ikon FlipFile kustom; penandatanganan kode belum ada (keputusan pemilik S008: dilewati, lihat D-016) sehingga Windows menampilkan peringatan "Penerbit tidak dikenal". Jangan publikasikan paket tanpa keputusan pemilik.
 
 ### Installer Windows (NSIS)
@@ -126,7 +128,7 @@ npm run smoke:desktop:installer
 ```
 
 - `installer:desktop` menjalankan `scripts/package-installer.mjs`: memakai paket portabel yang ada (atau membangunnya lebih dulu), menyalinnya ke `release/installer-work/`, lalu memanggil API `build()` `electron-builder` 26.18 dengan `prepackaged` dan target `nsis` x64 (`oneClick: false`, `perMachine: false`, direktori instalasi dapat diubah, shortcut desktop + start menu). Hasil: `release/installer/FlipFile-Setup-0.1.0.exe` beserta ukuran, sha256 dan status Authenticode (`NotSigned`). Kandidat terakhir (S029): 129.115.520 B, sha256 `5f0243edf972c024966843c234a8d6de5b42ea19b474998b1c62ba2bfe1c4fcc`.
-- `smoke:desktop:installer` menjalankan `scripts/smoke-installer.mjs`: instal senyap (`/S /D=...`) ke `release/installer-test/app`, verifikasi `FlipFile.exe` + `sharp` native, jalankan `--phase2-test --disable-gpu` (**26 langkah**; skrip menerima `stepCount >= 21`), lalu uninstall senyap dan pastikan tidak ada sisa file/shortcut. Laporan JSON: `release/installer-test/installer-smoke.json`.
+- `smoke:desktop:installer` menjalankan `scripts/smoke-installer.mjs`: instal senyap (`/S /D=...`) ke `release/installer-test/app`, verifikasi `FlipFile.exe` + `sharp` native, verifikasi bundel rilis (`verify-release-bundle.mjs`) + smoke ringan CDP (`smoke-release.mjs`) pada aplikasi terpasang, lalu uninstall senyap dan pastikan tidak ada sisa file/shortcut. Laporan JSON: `release/installer-test/installer-smoke.json`.
 - Ikon `desktop/resources/icon.png` (512×512) dan `desktop/resources/icon.ico` (multi-size 16–256, DIB) dibuat oleh `scripts/make-icon.mjs`; keduanya dipakai installer dan exe aplikasi.
 
 ### Alur desktop yang tersedia
