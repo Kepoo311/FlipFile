@@ -1,0 +1,21 @@
+{
+  "expo": {
+    "name": "FlipFile",
+    "slug": "flipfile",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "android": {
+      "package": "app.flipfile.converter",
+      "edgeToEdgeEnabled": true,
+      "predictiveBackGestureEnabled": false,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#0F172A"
+      }
+    },
+    "plugins": [],
+    "icon": "./assets/icon.png"
+  }
+}

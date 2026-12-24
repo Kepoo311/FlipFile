@@ -1,0 +1,15 @@
+export const ERROR_TEXT: Record<string, string> = {
+  UNSUPPORTED: 'format tidak didukung',
+  INVALID_INPUT: 'pengaturan tidak valid',
+  BAD_RANGE: 'Rentang tidak valid. Gunakan nomor halaman yang tersedia, misalnya 1-3, 5.',
+  PDF_LOCKED: 'PDF terkunci — minta salinan tanpa sandi',
+  CORRUPT: 'file tidak dapat dibaca',
+  TARGET_UNMET: 'Ukuran target belum tercapai. Coba naikkan batas atau perkecil dimensi.',
+  LIMIT: 'melebihi batas ukuran atau memori',
+  NO_ACCESS: 'file tidak bisa diakses',
+  NO_SPACE: 'ruang penyimpanan habis',
+  SAVE_FAILED: 'gagal menyimpan',
+  RENDER_FAILED: 'gagal merender halaman',
+  SHARE_UNAVAILABLE: 'berbagi tidak tersedia',
+  INTERNAL: 'kesalahan internal',
+};

@@ -1,0 +1,42 @@
+{
+  "name": "flipfile",
+  "version": "0.1.0",
+  "private": true,
+  "description": "FlipFile V1 monorepo: shared core, Electron desktop, dan Expo Android.",
+  "packageManager": "npm@10.9.3",
+  "engines": {
+    "node": "^22.13.0 || ^24.3.0 || ^26.0.0 || >=27.0.0"
+  },
+  "workspaces": [
+    "shared",
+    "desktop",
+    "mobile"
+  ],
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "npm run typecheck -w @flipfile/shared && npm run typecheck -w @flipfile/desktop && npm run typecheck -w @flipfile/mobile",
+    "test": "npm run test -w @flipfile/shared && npm run test -w @flipfile/desktop && npm run test -w @flipfile/mobile",
+    "check": "npm run lint && npm run typecheck && npm test",
+    "dev:desktop": "npm run dev -w @flipfile/desktop",
+    "dev:android": "npm run android -w @flipfile/mobile",
+    "smoke:desktop": "node scripts/smoke-desktop.mjs",
+    "smoke:desktop:flow": "node scripts/smoke-desktop.mjs --flow-test",
+    "smoke:desktop:phase2": "node scripts/smoke-desktop.mjs --phase2-test",
+    "package:desktop": "node scripts/package-desktop.mjs",
+    "smoke:desktop:package": "node scripts/smoke-package.mjs",
+    "installer:desktop": "node scripts/package-installer.mjs",
+    "smoke:desktop:installer": "node scripts/smoke-installer.mjs",
+    "jdk:check": "node scripts/with-jdk17.mjs"
+  },
+  "devDependencies": {
+    "@electron/packager": "^20.3.1",
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^22.20.8",
+    "electron-builder": "^26.18.0",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.0",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.76.0",
+    "vitest": "^5.1.2"
+  }
+}

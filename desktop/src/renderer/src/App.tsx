@@ -1,0 +1,689 @@
+import { OFFLINE_LABEL, TAGLINE_ID, type FileItem, type PageRef } from '@flipfile/shared';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+
+import type {
+  AddResult,
+  JobSummary,
+  RejectedFile,
+  SaveResult,
+  ToolId,
+} from '../../common/api';
+import { DropZone } from './components/DropZone';
+import { FileList } from './components/FileList';
+import { ImageOptionsPanel } from './components/ImageOptionsPanel';
+import { Notice } from './components/Notice';
+import { PageGrid } from './components/PageGrid';
+import { Preview } from './components/Preview';
+import { ResultPanel } from './components/ResultPanel';
+import { ToolCard } from './components/ToolCard';
+import { buildEntries, pageKey, type PageEntry } from './entries';
+import { defaultOptionsFor, imageOptionsProblem, toImageOptions, type ImageOptionState } from './image-options';
+import { resolvePageSelection } from './pages';
+import { releasePdfDocument, resetPdfDocuments } from './pdf-preview';
+import { retryTargets } from '@flipfile/shared';
+
+import { moveById, nextRotation } from './reorder';
+import { renderPdfPages } from './render-pdf';
+import { ALL_TOOLS, IMAGE_TOOLS, KIND_LABEL, PDF_TOOLS, TOOL_BY_ID, acceptTextFor, toolFromId } from './tools';
+
+const IMAGE_TOOL_SET: readonly ToolId[] = ['convert', 'compress', 'resize'];
+const PDF_ORDER_TOOLS: readonly ToolId[] = ['split', 'rotate-delete', 'pdf-to-image'];
+
+function isPdfTool(tool: ToolId): boolean {
+  return tool === 'merge' || PDF_ORDER_TOOLS.includes(tool);
+}
+
+export function App(): ReactNode {
+  const [activeTool, setActiveTool] = useState<ToolId | null>(null);
+  const [files, setFiles] = useState<FileItem[]>([]);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [rejected, setRejected] = useState<RejectedFile[]>([]);
+  const [message, setMessage] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [options, setOptions] = useState<ImageOptionState>(defaultOptionsFor('convert'));
+  const [imageInfo, setImageInfo] = useState<{ width: number; height: number; hasAlpha: boolean } | null>(null);
+  const [summary, setSummary] = useState<JobSummary | null>(null);
+  const [save, setSave] = useState<SaveResult | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
+  const [entries, setEntries] = useState<PageEntry[]>([]);
+  const [selectedPageKey, setSelectedPageKey] = useState<string | null>(null);
+  const [rotations, setRotations] = useState<Record<string, number>>({});
+  const [splitMode, setSplitMode] = useState<'extract' | 'perPage'>('perPage');
+  const [pagesInput, setPagesInput] = useState('');
+  const [renderFormat, setRenderFormat] = useState<'png' | 'jpeg'>('png');
+  const [renderScale, setRenderScale] = useState(1);
+
+  const tool = activeTool ? TOOL_BY_ID[activeTool] : null;
+
+  const selectedFile = useMemo(
+    () => files.find((file) => file.id === selectedId) ?? files[0] ?? null,
+    [files, selectedId],
+  );
+
+  const selectedEntry = useMemo(
+    () => entries.find((entry) => pageKey(entry) === selectedPageKey) ?? null,
+    [entries, selectedPageKey],
+  );
+
+  useEffect(() => {
+    return window.flipfile.onProgress((event) => {
+      setProgress({ done: event.done, total: event.total });
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!selectedFile || selectedFile.kind === 'pdf') {
+      setImageInfo(null);
+      return;
+    }
+    let cancelled = false;
+    void window.flipfile.readImageInfo(selectedFile.id).then((info) => {
+      if (cancelled) return;
+      setImageInfo(info.ok ? { width: info.width, height: info.height, hasAlpha: info.hasAlpha } : null);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedFile]);
+
+  const resetVolatile = useCallback(() => {
+    setSummary(null);
+    setSave(null);
+    setProgress(null);
+    setEntries([]);
+    setSelectedPageKey(null);
+    setRotations({});
+    resetPdfDocuments();
+  }, []);
+
+  const applyResult = useCallback((result: AddResult, toolId: ToolId, canceled = false) => {
+    if (canceled) {
+      setMessage(null);
+      return;
+    }
+    if (result.added.length > 0) {
+      setFiles((current) => {
+        const accepted = toolFromId(toolId).accepts;
+        const merged = [...current, ...result.added.filter((file) => accepted.includes(file.kind))];
+        return toolFromId(toolId).multiple ? merged : merged.slice(-1);
+      });
+      setSelectedId(result.added[0]?.id ?? null);
+    }
+    setRejected(result.rejected);
+    if (result.added.length === 0 && result.rejected.length === 0) {
+      setMessage('Tidak ada file yang ditambahkan.');
+    } else {
+      setMessage(null);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!activeTool || !isPdfTool(activeTool) || files.length === 0) {
+      setEntries([]);
+      setSelectedPageKey(null);
+      return;
+    }
+    setEntries((current) => buildEntries(files, current));
+    setPagesInput('');
+    setSummary(null);
+    setSave(null);
+  }, [activeTool, files]);
+
+  useEffect(() => {
+    if (entries.length === 0) {
+      setSelectedPageKey(null);
+      return;
+    }
+    setSelectedPageKey((current) =>
+      current && entries.some((entry) => pageKey(entry) === current) ? current : pageKey(entries[0]!),
+    );
+  }, [entries]);
+
+  useEffect(() => {
+    if (!activeTool) return;
+    if (!IMAGE_TOOL_SET.includes(activeTool)) return;
+    setOptions(defaultOptionsFor(activeTool));
+  }, [activeTool]);
+
+  const openTool = useCallback(
+    (toolId: ToolId) => {
+      void window.flipfile.resetSession();
+      setActiveTool(toolId);
+      setFiles([]);
+      setSelectedId(null);
+      setRejected([]);
+      setMessage(null);
+      setBusy(false);
+      setSaving(false);
+      resetVolatile();
+    },
+    [resetVolatile],
+  );
+
+  const goHome = useCallback(() => {
+    setActiveTool(null);
+    setMessage(null);
+    setBusy(false);
+    setSaving(false);
+    resetVolatile();
+  }, [resetVolatile]);
+
+  const handlePick = useCallback(async () => {
+    if (!tool) return;
+    setBusy(true);
+    try {
+      const result = await window.flipfile.pickFiles(tool.id);
+      applyResult(result, tool.id, result.canceled);
+    } catch {
+      setMessage('Dialog file gagal dibuka.');
+    } finally {
+      setBusy(false);
+    }
+  }, [applyResult, tool]);
+
+  const handlePaths = useCallback(
+    async (paths: string[]) => {
+      if (!tool) return;
+      setBusy(true);
+      try {
+        const result = await window.flipfile.addPaths(paths);
+        applyResult(result, tool.id);
+      } catch {
+        setMessage('File yang dijatuhkan gagal dibaca.');
+      } finally {
+        setBusy(false);
+      }
+    },
+    [applyResult, tool],
+  );
+
+  const handleRemove = useCallback(async (id: string) => {
+    await window.flipfile.removeFile(id);
+    releasePdfDocument(id);
+    setRotations((current) => {
+      if (!(id in current)) return current;
+      const next = { ...current };
+      delete next[id];
+      return next;
+    });
+    setFiles((current) => current.filter((file) => file.id !== id));
+    setSelectedId((current) => (current === id ? null : current));
+  }, []);
+
+  const handleMoveFile = useCallback((id: string, direction: -1 | 1) => {
+    setFiles((current) => [...moveById(current, id, direction)]);
+  }, []);
+
+  const handleRotateFile = useCallback((id: string) => {
+    setRotations((current) => ({ ...current, [id]: nextRotation(current[id] ?? 0) }));
+  }, []);
+
+  const handleReset = useCallback(async () => {
+    await window.flipfile.resetSession();
+    setFiles([]);
+    setSelectedId(null);
+    setRejected([]);
+    setMessage(null);
+    setBusy(false);
+    setSaving(false);
+    resetVolatile();
+  }, [resetVolatile]);
+
+  const applySummary = useCallback((next: JobSummary) => {
+    setSummary(next);
+    setSave(null);
+  }, []);
+
+  const handleProcess = useCallback(async () => {
+    if (!tool || files.length === 0) return;
+
+    const ids = files.map((file) => file.id);
+    setBusy(true);
+    setSummary(null);
+    setSave(null);
+
+    try {
+      let result: JobSummary;
+      if (IMAGE_TOOL_SET.includes(tool.id)) {
+        const opts = toImageOptions(options);
+        result = await window.flipfile.runImageJob(
+          tool.id as 'convert' | 'compress' | 'resize',
+          ids,
+          opts as never,
+        );
+      } else if (tool.id === 'image-to-pdf') {
+        const chosen: Record<string, 0 | 90 | 180 | 270> = {};
+        for (const id of ids) {
+          const rotation = rotations[id] ?? 0;
+          if (rotation === 90 || rotation === 180 || rotation === 270) chosen[id] = rotation;
+        }
+        result = await window.flipfile.runImagesToPdf({ fileIds: ids, rotations: chosen });
+      } else if (tool.id === 'merge') {
+        const order: PageRef[] = entries.map((entry) => ({ fileId: entry.fileId, page: entry.page }));
+        result = await window.flipfile.runMerge({ fileIds: ids, order });
+      } else if (tool.id === 'split') {
+        if (pagesInput.trim().length > 0) {
+          const selection = resolvePageSelection(pagesInput, entries);
+          if (!selection.ok) {
+            setMessage(selection.message);
+            return;
+          }
+        }
+        result = await window.flipfile.runSplit({
+          fileId: ids[0] ?? '',
+          mode: splitMode,
+          ...(pagesInput.trim().length > 0 ? { pages: pagesInput.trim() } : {}),
+        });
+      } else if (tool.id === 'rotate-delete') {
+        if (entries.length > 0 && entries.every((entry) => entry.deleted)) {
+          setMessage('Minimal satu halaman harus tersisa. Urungkan tanda hapus.');
+          return;
+        }
+        const edits = entries.map((entry) => ({
+          page: entry.page,
+          ...(entry.deleted ? { delete: true } : {}),
+          ...(!entry.deleted && entry.rotation !== 0 ? { rotate: entry.rotation as 90 | 180 | 270 } : {}),
+        }));
+        result = await window.flipfile.runRotate({ fileId: ids[0] ?? '', edits });
+      } else {
+        const pdf = await window.flipfile.readPdfBytes(ids[0] ?? '');
+        if (!pdf.ok) {
+          applySummary({ outputs: [], failures: [{ name: files[0]?.name ?? 'pdf', code: pdf.code as never }], canceled: false });
+          return;
+        }
+        const selection = resolvePageSelection(pagesInput, entries);
+        if (!selection.ok) {
+          setMessage(selection.message);
+          return;
+        }
+        const rendered = await renderPdfPages(pdf.bytes, selection.pages, renderFormat, renderScale);
+        result = await window.flipfile.storeRendered({
+          fileId: ids[0] ?? '',
+          pages: rendered.pages,
+        });
+      }
+      applySummary(result);
+    } catch {
+      setMessage('Proses gagal dijalankan.');
+    } finally {
+      setBusy(false);
+      setProgress(null);
+    }
+  }, [applySummary, entries, files, options, pagesInput, renderFormat, renderScale, rotations, splitMode, tool]);
+
+  const handleRetryFailed = useCallback(async () => {
+    if (!tool || !summary || !IMAGE_TOOL_SET.includes(tool.id)) return;
+    const ids = retryTargets(files, summary.failures).map((file) => file.id);
+    if (ids.length === 0) return;
+    setBusy(true);
+    try {
+      const opts = toImageOptions(options);
+      const result = await window.flipfile.runImageJob(
+        tool.id as 'convert' | 'compress' | 'resize',
+        ids,
+        opts as never,
+      );
+      setSummary({
+        outputs: [...summary.outputs, ...result.outputs],
+        failures: result.failures,
+        canceled: result.canceled,
+      });
+      setSave(null);
+    } catch {
+      setMessage('Proses gagal dijalankan.');
+    } finally {
+      setBusy(false);
+      setProgress(null);
+    }
+  }, [files, options, summary, tool]);
+
+  const handleSave = useCallback(async () => {
+    if (!summary || summary.outputs.length === 0) return;
+    setSaving(true);
+    try {
+      const result = await window.flipfile.saveOutputs(summary.outputs.map((item) => item.id));
+      if (!result.canceled) {
+        setSave(result);
+      }
+    } finally {
+      setSaving(false);
+    }
+  }, [summary]);
+
+  const handleReveal = useCallback(async () => {
+    const result = await window.flipfile.revealSaved();
+    if (!result.ok) setMessage('Folder belum dapat dibuka.');
+  }, []);
+
+  const handleCancel = useCallback(async () => {
+    await window.flipfile.cancelJob();
+  }, []);
+
+  if (!tool) {
+    return (
+      <main className="mx-auto flex min-h-full max-w-[1120px] flex-col gap-6 p-8">
+        <header className="flex flex-col gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h1 className="text-[28px] font-semibold leading-[34px] text-text">FlipFile</h1>
+            <span className="rounded-full border border-success/40 px-3 py-1 text-sm text-success">
+              {OFFLINE_LABEL}
+            </span>
+          </div>
+          <p className="text-base leading-6 text-muted">{TAGLINE_ID}</p>
+        </header>
+
+        <section className="flex flex-col gap-3" aria-labelledby="image-heading">
+          <h2 id="image-heading" className="text-xl font-semibold leading-[26px] text-text">
+            Gambar
+          </h2>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {IMAGE_TOOLS.map((item) => (
+              <ToolCard
+                key={item.id}
+                label={item.label}
+                description={item.description}
+                onClick={() => openTool(item.id)}
+              />
+            ))}
+          </div>
+        </section>
+
+        <section className="flex flex-col gap-3" aria-labelledby="pdf-heading">
+          <h2 id="pdf-heading" className="text-xl font-semibold leading-[26px] text-text">
+            PDF
+          </h2>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {PDF_TOOLS.map((item) => (
+              <ToolCard
+                key={item.id}
+                label={item.label}
+                description={item.description}
+                onClick={() => openTool(item.id)}
+              />
+            ))}
+          </div>
+        </section>
+
+        <p className="text-sm text-muted">{ALL_TOOLS.length} alat tersedia · semuanya lokal</p>
+
+        <footer className="mt-auto flex flex-wrap items-center gap-2 text-sm text-muted">
+          <span>{window.flipfile?.identity?.id ?? 'app.flipfile.converter'}</span>
+          <span aria-hidden="true">·</span>
+          <span>V1 lokal — {OFFLINE_LABEL}</span>
+        </footer>
+      </main>
+    );
+  }
+
+  const isImageTool = IMAGE_TOOL_SET.includes(tool.id);
+  const formDisabled = busy || summary !== null;
+  const showPageGrid = entries.length > 0;
+  const optionProblem = isImageTool ? imageOptionsProblem(options) : null;
+  const canProcess =
+    files.length > 0 &&
+    !busy &&
+    optionProblem === null &&
+    (tool.id === 'merge'
+      ? files.length >= 2 && entries.length >= 2
+      : tool.id === 'split' || tool.id === 'rotate-delete' || tool.id === 'pdf-to-image'
+        ? entries.some((entry) => !entry.deleted)
+        : true);
+
+  const processLabel = tool.id === 'pdf-to-image' ? 'Ekspor gambar' : tool.actionLabel;
+
+  return (
+    <main className="mx-auto flex min-h-full max-w-[1120px] flex-col gap-6 p-8">
+      <header className="flex flex-col gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={goHome}
+              className="rounded-lg border border-outline/30 px-2 py-1 text-sm text-muted hover:border-primary hover:text-primary"
+            >
+              ← Kembali
+            </button>
+            <h1 className="text-[28px] font-semibold leading-[34px] text-text">{tool.label}</h1>
+          </div>
+          <span className="rounded-full border border-success/40 px-3 py-1 text-sm text-success">
+            {OFFLINE_LABEL}
+          </span>
+        </div>
+        <p className="text-base leading-6 text-muted">{tool.hint}</p>
+      </header>
+
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+        <div className="flex flex-col gap-4">
+          <DropZone
+            onPaths={handlePaths}
+            acceptText={acceptTextFor(tool.accepts, tool.multiple)}
+            multiple={tool.multiple}
+            onPick={handlePick}
+            busy={busy}
+          />
+          <Notice rejected={rejected} files={files} message={message} />
+          <FileList
+            files={files}
+            selectedId={selectedFile?.id ?? null}
+            onSelect={setSelectedId}
+            onRemove={(id) => void handleRemove(id)}
+            busy={busy}
+            allowReorder={tool.id === 'image-to-pdf' || tool.id === 'merge'}
+            onMove={handleMoveFile}
+            {...(tool.id === 'image-to-pdf'
+              ? { rotations, onRotate: handleRotateFile }
+              : {})}
+          />
+
+          {showPageGrid && isPdfTool(tool.id) && (
+            <PageGrid
+              entries={entries}
+              disabled={formDisabled}
+              allowReorder={tool.id === 'merge' || tool.id === 'pdf-to-image'}
+              allowRotate={tool.id === 'rotate-delete'}
+              allowDelete={tool.id === 'rotate-delete' || tool.id === 'pdf-to-image'}
+              selectedKey={selectedPageKey}
+              onSelect={setSelectedPageKey}
+              onChange={(next) => setEntries([...next])}
+            />
+          )}
+        </div>
+
+        <div className="flex flex-col gap-4">
+          <Preview
+            file={selectedFile}
+            rotation={selectedFile ? (rotations[selectedFile.id] ?? 0) : 0}
+            pdfPage={
+              selectedEntry
+                ? {
+                    fileId: selectedEntry.fileId,
+                    page: selectedEntry.page,
+                    rotation: selectedEntry.rotation,
+                    deleted: selectedEntry.deleted,
+                    fileName: selectedEntry.fileName,
+                  }
+                : null
+            }
+          />
+
+          {isImageTool && (
+            <ImageOptionsPanel
+              tool={tool.id}
+              state={options}
+              onChange={setOptions}
+              disabled={formDisabled}
+              sourceInfo={imageInfo}
+              outputFormat={options.format}
+            />
+          )}
+
+          {tool.id === 'image-to-pdf' && (
+            <p className="rounded-2xl border border-outline/25 bg-surface p-4 text-sm text-muted">
+              Urutan gambar di daftar menjadi urutan halaman PDF. Tombol ⟳ 90° memutar gambar searah jarum
+              jam (akumulatif). WebP perlu diubah dulu ke PNG/JPEG lewat Ubah Format.
+            </p>
+          )}
+
+          {tool.id === 'merge' && (
+            <p className="rounded-2xl border border-outline/25 bg-surface p-4 text-sm text-muted">
+              Semua halaman dari {files.length} PDF digabung sesuai urutan di atas. Atur urutan file lewat
+              daftar ↑/↓; urutan halaman hasil juga bisa disusun di grid bawah.
+            </p>
+          )}
+
+          {tool.id === 'split' && (
+            <section className="flex flex-col gap-3 rounded-2xl border border-outline/25 bg-surface p-4">
+              <h3 className="text-sm font-semibold text-text">Mode pisah</h3>
+              <div className="flex flex-wrap gap-2">
+                {(
+                  [
+                    ['perPage', 'Pecah per halaman'],
+                    ['extract', 'Ekstrak jadi satu PDF'],
+                  ] as const
+                ).map(([value, label]) => (
+                  <label
+                    key={value}
+                    className={`cursor-pointer rounded-lg border px-3 py-1.5 text-sm ${
+                      splitMode === value
+                        ? 'border-primary bg-primary/10 font-semibold text-text'
+                        : 'border-outline/30 text-muted'
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="split-mode"
+                      className="sr-only"
+                      checked={splitMode === value}
+                      disabled={formDisabled}
+                      onChange={() => setSplitMode(value)}
+                    />
+                    {label}
+                  </label>
+                ))}
+              </div>
+              <label className="flex flex-col gap-1 text-sm">
+                <span className="text-muted">Halaman (kosongkan untuk semua, mis. 1-3, 5)</span>
+                <input
+                  type="text"
+                  value={pagesInput}
+                  disabled={formDisabled}
+                  onChange={(event) => setPagesInput(event.target.value)}
+                  className="rounded-lg border border-outline/30 bg-canvas px-2 py-1 text-text"
+                  aria-label="Rentang halaman"
+                />
+              </label>
+            </section>
+          )}
+
+          {tool.id === 'pdf-to-image' && (
+            <section className="flex flex-col gap-3 rounded-2xl border border-outline/25 bg-surface p-4">
+              <h3 className="text-sm font-semibold text-text">Opsi ekspor</h3>
+              <label className="flex flex-col gap-1 text-sm">
+                <span className="text-muted">Halaman (kosongkan untuk semua, mis. 1, 3)</span>
+                <input
+                  type="text"
+                  value={pagesInput}
+                  disabled={formDisabled}
+                  onChange={(event) => setPagesInput(event.target.value)}
+                  className="rounded-lg border border-outline/30 bg-canvas px-2 py-1 text-text"
+                  aria-label="Halaman yang diekspor"
+                />
+              </label>
+              <div className="flex flex-wrap gap-2">
+                {(['png', 'jpeg'] as const).map((format) => (
+                  <label
+                    key={format}
+                    className={`cursor-pointer rounded-lg border px-3 py-1.5 text-sm ${
+                      renderFormat === format
+                        ? 'border-primary bg-primary/10 font-semibold text-text'
+                        : 'border-outline/30 text-muted'
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="render-format"
+                      className="sr-only"
+                      checked={renderFormat === format}
+                      disabled={formDisabled}
+                      onChange={() => setRenderFormat(format)}
+                    />
+                    {format === 'png' ? 'PNG' : 'JPEG'}
+                  </label>
+                ))}
+              </div>
+              <label className="flex flex-col gap-1 text-sm">
+                <span className="text-muted">Skala: {renderScale}×</span>
+                <select
+                  value={renderScale}
+                  disabled={formDisabled}
+                  onChange={(event) => setRenderScale(Number(event.target.value))}
+                  className="rounded-lg border border-outline/30 bg-canvas px-2 py-1 text-text"
+                >
+                  <option value={1}>1× (72 dpi)</option>
+                  <option value={2}>2× (144 dpi)</option>
+                  <option value={3}>3× (216 dpi)</option>
+                </select>
+              </label>
+            </section>
+          )}
+
+          <div className="flex flex-col gap-2 rounded-2xl border border-outline/25 bg-surface p-4">
+            <button
+              type="button"
+              onClick={() => void handleProcess()}
+              disabled={!canProcess}
+              className="w-full rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-on-primary hover:bg-primary/90 disabled:opacity-50"
+            >
+              {busy ? 'Memproses…' : processLabel}
+            </button>
+            {busy && (
+              <div className="flex items-center justify-between gap-2 text-xs text-muted">
+                <span>
+                  {progress ? `Memproses ${Math.min(progress.done + 1, progress.total)} dari ${progress.total}` : 'Memproses…'}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => void handleCancel()}
+                  className="rounded-lg border border-outline/30 px-2 py-1 text-muted hover:border-danger hover:text-danger"
+                >
+                  Batal
+                </button>
+              </div>
+            )}
+            {!canProcess && !busy && (
+              <p className="text-xs text-muted">
+                {tool.id === 'merge'
+                  ? 'Pilih minimal dua PDF untuk digabung.'
+                  : files.length === 0
+                    ? 'Pilih file terlebih dahulu.'
+                    : optionProblem ?? 'Lengkapi opsi untuk melanjutkan.'}
+              </p>
+            )}
+          </div>
+
+          <ResultPanel
+            summary={summary}
+            save={save}
+            saving={saving}
+            onSave={() => void handleSave()}
+            onReveal={() => void handleReveal()}
+            onReset={() => void handleReset()}
+            onRetryFailed={() => void handleRetryFailed()}
+          />
+        </div>
+      </div>
+
+      <footer className="mt-auto flex flex-wrap items-center gap-2 text-sm text-muted">
+        <span>{window.flipfile?.identity?.id ?? 'app.flipfile.converter'}</span>
+        <span aria-hidden="true">·</span>
+        <span>
+          {files.length} file · {entries.length > 0 ? `${entries.filter((entry) => !entry.deleted).length} halaman · ` : ''}
+          {summary ? 'selesai' : 'siap'}
+        </span>
+      </footer>
+    </main>
+  );
+}
+
+export { KIND_LABEL };

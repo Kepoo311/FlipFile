@@ -1,0 +1,43 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+out/
+coverage/
+artifacts/
+*.tsbuildinfo
+
+# Expo
+.expo/
+web-build/
+expo-env.d.ts
+mobile/android/
+mobile/ios/
+.metro-health-check*
+
+# Desktop packaging
+release/
+
+# Logs and local env
+*.log
+npm-debug.*
+.env*.local
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Secrets & signing (audit F-03 / D-019)
+*.keystore
+*.jks
+*.p12
+*.pem
+.env
+.env.*
+!.env.example
+
+# Gradle build hasil modul native lokal
+mobile/modules/*/android/build/
+mobile/modules/*/android/.cxx/
+mobile/modules/*/android/.gradle/
