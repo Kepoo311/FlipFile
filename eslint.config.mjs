@@ -215,7 +215,7 @@ export default [
     },
   },
   {
-    files: ['mobile/*.config.js'],
+    files: ['mobile/*.config.js', 'mobile/plugins/**/*.js'],
     languageOptions: {
       sourceType: 'commonjs',
       globals: {
