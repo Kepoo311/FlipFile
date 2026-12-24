@@ -6,7 +6,7 @@
 
 | Bidang | Nilai sekarang |
 |---|---|
-| Terakhir diperbarui | 2026-12-24 UTC · S031 (perbaikan audit BATCH 1 selesai: F-11, F-01, F-02; repo publik github.com/Kepoo311/FlipFile) |
+| Terakhir diperbarui | 2026-12-24 UTC · S032 (perbaikan audit BATCH 2 selesai: F-05, F-04, F-08, F-09, F-07; F-01/F-02 terverifikasi di emulator) |
 | Target | V1 lokal · Windows dan Android · `app.flipfile.converter` |
 | Fase berikutnya | Tidak ada fase lanjutan dalam cakupan V1 — Fase 4 selesai, **G4 PASS**. Sisa opsional: publikasi rilis (butuh keputusan & izin terpisah), pembersihan `INTERNET` dari manifest bila pemilik menginginkan, uji perangkat Android fisik. |
 | Tugas berikutnya | **Tidak ada tugas wajib** — Fase 4 selesai. Bila pemilik ingin rilis: beri tanda tangan installer (D-016 saat ini NotSigned), publikasikan `release/installer/FlipFile-Setup-0.1.0.exe` dan `release/Android/FlipFile-0.1.0.apk`; hanya atas permintaan eksplisit. |
@@ -15,7 +15,7 @@
 | Kode aplikasi | `shared/` (core F1 + `pages.ts` + `batch.ts` + `renameBatch` per-item), `desktop/` (F2.x + `autoName` + tombol Ulangi yang gagal + gate harness `batchAutoName`/`retryFailed`/`keyboardNav`/`themeMidWork`), `mobile/` (F3.x + `src/services/result-summary.ts` + ikon `assets/icon.png`/`adaptive-icon.png`). |
 | Branch / revisi | Bukan repo Git (tidak ada `.git`); tidak ada commit. |
 | Hambatan aktif | Tidak ada. D-016 (tanpa code signing) diputuskan pemilik; D-005 dipilih (native). Catatan: `mobile/android/` masih gitignored (dihasilkan prebuild), jadi F3.2–F3.4 harus mendokumentasikan `expo prebuild` + build lokal dengan `scripts/with-jdk17.mjs`. |
-| Verifikasi aplikasi | `npm run check` (S031): 72 shared / 73 desktop / **33 mobile**; `smoke:desktop:phase2` **26/26** (termasuk `batchAutoName`, `retryFailed`, `keyboardNav`, `themeMidWork`, `narrowZoom`). Android: APK release `android36` mode pesawat — E-054 (batch/batal/ulang), E-055 (total, ikon, tema gelap), E-056 (font 1.3, rotasi potret). Belum: F4.3, F4.4. |
+| Verifikasi aplikasi | `npm run check` (S032): 72 shared / **76 desktop** / **38 mobile**; `smoke:desktop:phase2` **26/26** (termasuk `batchAutoName`, `retryFailed`, `keyboardNav`, `themeMidWork`, `narrowZoom`). Android: APK release `android36` mode pesawat — E-054 (batch/batal/ulang), E-055 (total, ikon, tema gelap), E-056 (font 1.3, rotasi potret). Belum: F4.3, F4.4. |
 
 ### Langkah berikutnya
 
@@ -458,3 +458,16 @@ Saat menutup sesi, perbarui juga §1–6 dan checklist `plan.md`. Jika pekerjaan
   - `3145a37` docs: `AUDIT_FIXES.md` status + bukti + hash commit + log BATCH 1.
 - Verifikasi: `npm run check` EXIT=0 — lint bersih, typecheck 3 workspace bersih, **72 shared / 73 desktop / 33 mobile**. **NOT_RUN:** build APK release baru dan uji UI di emulator (Kunci rasio/1080p nyata); APK lama di `release/Android/FlipFile-0.1.0.apk` belum memuat perbaikan ini.
 - Berikutnya: **BATCH 2** (F-05, F-04, F-08, F-09, F-07) — menunggu persetujuan pemilik setelah laporan batch.
+
+### S032 · 2026-12-24 UTC · Perbaikan audit BATCH 2 (F-05, F-04, F-08, F-09, F-07) + verifikasi emulator
+
+- Tujuan: permintaan pemilik "lanjutkan, tapi yang perlu saya uji manual bisa kamu yang uji".
+- **F-05** `6cb6e66`: `outputs.ts` `sanitizeOutputName()`/`validateRenderedOutput()` (mime hanya image/png|jpeg|webp), `storeOutput()` menolak nama tak tersanitasi, `saveOutputs()` sanitasi kandidat; `ipc.ts` `store-rendered` memvalidasi nama+mime; tes 10.
+- **F-04** `dd325e9`: `mobile/src/services/merge-sources.ts` (`collectMergeSources`) + 3 tes; merge mengembalikan `NO_ACCESS` per file gagal, tidak lagi `catch { skip }`.
+- **F-08** `0245a11`: tombol Batal desktop hanya untuk batch gambar (`IMAGE_TOOL_SET`).
+- **F-09** `16c21e5`: `targetMaxBytes` KB=1.000 byte (TECH_SPEC §6.5) + 2 tes.
+- **F-07** `1d864d8`: `blockedPermissions` + plugin `mobile/plugins/with-android-permissions.js`; `aapt2` APK release tanpa `INTERNET`/`SYSTEM_ALERT_WINDOW`, APK debug tetap punya `INTERNET`; `47c8c1e` lint untuk `mobile/plugins`.
+- **Verifikasi emulator `android36` (APK release baru, mode pesawat):** 1080p `big.png` 4000×3000 → **1440×1080**; potret 1080×3840 → **540×1920**; Kunci rasio lebar 270 → tinggi 960, hasil **270×960**. Ikhtisar ada di `AUDIT_FIXES.md` log BATCH 2.
+- Verifikasi: `npm run check` EXIT=0 (**72 shared / 76 desktop / 38 mobile**). **NOT_RUN:** F-04 di perangkat (hanya unit test), F-09 visual (selisih 2,4% tak terlihat; unit test), smoke desktop (`smoke:desktop:phase2`/`package`) belum dijalankan ulang setelah F-05/F-08.
+- Catatan artefak: APK release baru 67.345.081 B di `mobile/android/app/build/outputs/apk/release/app-release.apk`; `release/Android/FlipFile-0.1.0.apk` belum disalin ulang (masih sha `338c3af5…7377`). APK release baru kini tanpa izin INTERNET.
+- Lanjut: **BATCH 3** — F-10 + F-06 menunggu rencana + persetujuan pemilik.
