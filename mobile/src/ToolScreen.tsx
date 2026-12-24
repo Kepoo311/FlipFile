@@ -28,6 +28,7 @@ import { runProcess, type ProcessFailure, type ProcessOutput, type ProcessResult
 import { PageGrid, usePdfThumbs } from './PageGrid';
 import { Preview } from './Preview';
 import { compactRange } from './services/page-range';
+import { cleanupAppCacheNative } from './services/cache-store';
 import { lockedCustomSize } from './services/resize-plan';
 import { targetMaxBytes } from './services/target-bytes';
 import { sizeComparison } from './services/result-summary';
@@ -292,6 +293,9 @@ export function ToolScreen({
     return () => {
       mobileRegistry.clear();
       clearSaveTarget();
+      // Artefak cache milik aplikasi (flatten-*.jpg, ImageManipulator) sudah
+      // tidak ditampilkan setelah layar alat ditutup (F-13).
+      cleanupAppCacheNative();
     };
   }, [tool.id]);
 
