@@ -1,5 +1,7 @@
 import { useEffect, useState, type DragEvent, type ReactNode } from 'react';
 
+import { Icon } from './Icon';
+
 type DropZoneProps = {
   onPaths: (paths: string[]) => void;
   acceptText: string;
@@ -65,20 +67,28 @@ export function DropZone({
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
-      className={`flex flex-col items-start gap-3 rounded-2xl border-2 border-dashed p-6 transition-colors ${
-        dragging ? 'border-primary bg-primary/10' : 'border-outline/40 bg-surface'
+      className={`flex flex-wrap items-center justify-between gap-4 rounded-lg border-2 border-dashed p-6 transition-colors duration-[120ms] ${
+        dragging ? 'border-primary bg-surface-container' : 'border-outline-variant bg-surface-low'
       }`}
     >
-      <p className="text-base font-medium text-text">
-        {dragging ? 'Lepaskan file di sini' : 'Seret file ke sini'}
-      </p>
-      <p className="text-sm text-muted">{acceptText}</p>
+      <div className="flex items-center gap-4">
+        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-md bg-surface-container text-primary">
+          <Icon name="cloud-upload" size={24} />
+        </span>
+        <div className="flex flex-col gap-1">
+          <p className="text-title-md font-semibold text-on-surface">
+            {dragging ? 'Lepaskan file di sini' : 'Seret file ke sini'}
+          </p>
+          <p className="text-body-md text-on-surface-variant">{acceptText}</p>
+        </div>
+      </div>
       <button
         type="button"
         onClick={onPick}
         disabled={busy}
-        className="rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-on-primary hover:bg-primary/90 disabled:opacity-60"
+        className="inline-flex min-h-[44px] items-center gap-2 rounded-md bg-primary-container px-6 text-label-lg font-semibold text-on-primary-container transition-opacity duration-[120ms] hover:opacity-90 disabled:opacity-60"
       >
+        <Icon name="folder-open" size={16} />
         Pilih file
       </button>
     </div>

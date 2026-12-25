@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 
 import type { ToolId } from '../../../common/api';
 import { imageOptionsProblem, type ImageOptionState } from '../image-options';
+import { Icon } from './Icon';
 
 type Props = {
   tool: ToolId;
@@ -38,6 +39,16 @@ function previewSize(
   if (Number.isInteger(width) && Number.isInteger(height)) return `${width} × ${height} px`;
   return null;
 }
+
+const chipClass = (active: boolean): string =>
+  `inline-flex min-h-[40px] cursor-pointer items-center justify-center rounded-sm border px-3 text-label-md font-semibold transition-colors duration-[120ms] ${
+    active
+      ? 'border-primary bg-surface-container text-on-surface'
+      : 'border-outline-variant bg-surface-container text-on-surface-variant hover:border-primary hover:text-on-surface'
+  }`;
+
+const inputClass =
+  'min-h-[44px] rounded-md border border-outline-variant bg-surface-lowest px-3 text-body-md text-on-surface placeholder:text-on-surface-variant';
 
 export function ImageOptionsPanel({
   tool,
@@ -85,22 +96,18 @@ export function ImageOptionsPanel({
   const problem = imageOptionsProblem(state);
 
   return (
-    <section className="flex flex-col gap-4 rounded-2xl border border-outline/25 bg-surface p-4">
-      <h3 className="text-sm font-semibold text-text">Opsi</h3>
+    <section className="flex flex-col gap-4 rounded-lg border border-outline-variant bg-surface-low p-6">
+      <h3 className="flex items-center gap-2 text-title-lg font-semibold text-on-surface">
+        <Icon name="sliders-horizontal" size={18} className="text-primary" />
+        Opsi
+      </h3>
 
       {showFormat && (
         <fieldset className="flex flex-col gap-2" disabled={disabled}>
-          <legend className="mb-1 text-xs font-medium uppercase tracking-wide text-muted">Format</legend>
-          <div className="flex flex-wrap gap-2">
+          <legend className="mb-1 text-label-md font-semibold text-on-surface-variant">Format</legend>
+          <div className="grid grid-cols-3 gap-1">
             {(['png', 'jpeg', 'webp'] as const).map((format) => (
-              <label
-                key={format}
-                className={`cursor-pointer rounded-lg border px-3 py-1.5 text-sm ${
-                  state.format === format
-                    ? 'border-primary bg-primary/10 font-semibold text-text'
-                    : 'border-outline/30 text-muted'
-                }`}
-              >
+              <label key={format} className={chipClass(state.format === format)}>
                 <input
                   type="radio"
                   name="format"
@@ -117,21 +124,23 @@ export function ImageOptionsPanel({
       )}
 
       {keepFormat && (
-        <p className="text-sm text-muted">
+        <p className="text-body-md text-on-surface-variant">
           Format keluaran mengikuti format asli tiap file; konversi format tersedia di Ubah Format.
         </p>
       )}
 
       {state.format === 'jpeg' && showFormat && (
-        <label className="flex flex-col gap-1 text-sm">
-          <span className="font-medium text-text">Latar untuk area transparan</span>
+        <label className="flex flex-col gap-1">
+          <span className="text-label-md font-semibold text-on-surface-variant">
+            Latar untuk area transparan
+          </span>
           <div className="flex items-center gap-2">
             <input
               type="color"
               value={state.background}
               disabled={disabled}
               onChange={(event) => patch({ background: event.target.value.toUpperCase() })}
-              className="h-9 w-12 cursor-pointer rounded border border-outline/30 bg-surface"
+              className="h-11 w-12 cursor-pointer rounded-md border border-outline-variant bg-surface-lowest"
               aria-label="Warna latar JPEG"
             />
             <input
@@ -139,21 +148,23 @@ export function ImageOptionsPanel({
               value={state.background}
               disabled={disabled}
               onChange={(event) => patch({ background: event.target.value.toUpperCase() })}
-              className="w-28 rounded-lg border border-outline/30 bg-canvas px-2 py-1 font-mono text-sm text-text"
+              className={`${inputClass} w-28 font-mono text-mono-sm font-medium`}
               aria-label="Kode warna latar"
             />
           </div>
           {sourceInfo && !sourceInfo.hasAlpha && (
-            <span className="text-xs text-muted">Gambar ini tidak memiliki transparansi.</span>
+            <span className="text-label-sm text-on-surface-variant">
+              Gambar ini tidak memiliki transparansi.
+            </span>
           )}
         </label>
       )}
 
       <fieldset className="flex flex-col gap-2" disabled={disabled}>
-        <legend className="mb-1 text-xs font-medium uppercase tracking-wide text-muted">
+        <legend className="mb-1 text-label-md font-semibold text-on-surface-variant">
           {tool === 'resize' ? 'Ukuran' : 'Resize'}
         </legend>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-1">
           {(
             [
               ['none', 'Tanpa resize'],
@@ -163,14 +174,7 @@ export function ImageOptionsPanel({
               ['custom', 'Kustom'],
             ] as const
           ).map(([value, label]) => (
-            <label
-              key={value}
-              className={`cursor-pointer rounded-lg border px-3 py-1.5 text-sm ${
-                state.resize === value
-                  ? 'border-primary bg-primary/10 font-semibold text-text'
-                  : 'border-outline/30 text-muted'
-              }`}
-            >
+            <label key={value} className={chipClass(state.resize === value)}>
               <input
                 type="radio"
                 name="resize"
@@ -186,8 +190,8 @@ export function ImageOptionsPanel({
 
         {state.resize === 'custom' && (
           <div className="flex flex-wrap items-end gap-2">
-            <label className="flex flex-col gap-1 text-sm">
-              <span className="text-muted">Lebar (px)</span>
+            <label className="flex flex-col gap-1">
+              <span className="text-label-md font-semibold text-on-surface-variant">Lebar (px)</span>
               <input
                 type="number"
                 min={1}
@@ -195,11 +199,11 @@ export function ImageOptionsPanel({
                 disabled={disabled}
                 onChange={(event) => handleWidth(event.target.value)}
                 aria-label="Lebar kustom"
-                className="w-28 rounded-lg border border-outline/30 bg-canvas px-2 py-1 text-text"
+                className={`${inputClass} w-28`}
               />
             </label>
-            <label className="flex flex-col gap-1 text-sm">
-              <span className="text-muted">Tinggi (px)</span>
+            <label className="flex flex-col gap-1">
+              <span className="text-label-md font-semibold text-on-surface-variant">Tinggi (px)</span>
               <input
                 type="number"
                 min={1}
@@ -207,44 +211,42 @@ export function ImageOptionsPanel({
                 disabled={disabled}
                 onChange={(event) => handleHeight(event.target.value)}
                 aria-label="Tinggi kustom"
-                className="w-28 rounded-lg border border-outline/30 bg-canvas px-2 py-1 text-text"
+                className={`${inputClass} w-28`}
               />
             </label>
-            <label className="flex items-center gap-2 pb-1.5 text-sm text-text">
+            <label className="flex min-h-[44px] items-center gap-2 text-label-lg font-semibold text-on-surface">
               <input
                 type="checkbox"
                 checked={state.lockRatio}
                 disabled={disabled}
                 onChange={(event) => patch({ lockRatio: event.target.checked })}
+                className="h-4 w-4 accent-[var(--primary)]"
               />
               Kunci rasio
             </label>
           </div>
         )}
 
-        {size && <p className="text-xs text-muted">Perkiraan hasil: {size}</p>}
+        {size && (
+          <p className="font-mono text-mono-sm font-medium text-on-surface-variant">
+            Perkiraan hasil: {size}
+          </p>
+        )}
       </fieldset>
 
       {showCompression && (
         <fieldset className="flex flex-col gap-2" disabled={disabled}>
-          <legend className="mb-1 text-xs font-medium uppercase tracking-wide text-muted">
+          <legend className="mb-1 text-label-md font-semibold text-on-surface-variant">
             Kompresi
           </legend>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-1">
             {(
               [
                 ['quality', 'Kualitas'],
                 ['target', 'Target ukuran'],
               ] as const
             ).map(([value, label]) => (
-              <label
-                key={value}
-                className={`cursor-pointer rounded-lg border px-3 py-1.5 text-sm ${
-                  state.compression === value
-                    ? 'border-primary bg-primary/10 font-semibold text-text'
-                    : 'border-outline/30 text-muted'
-                }`}
-              >
+              <label key={value} className={chipClass(state.compression === value)}>
                 <input
                   type="radio"
                   name="compression"
@@ -259,8 +261,10 @@ export function ImageOptionsPanel({
           </div>
 
           {state.compression === 'quality' && (
-            <label className="flex flex-col gap-1 text-sm">
-              <span className="text-muted">Kualitas: {state.quality}</span>
+            <label className="flex flex-col gap-1">
+              <span className="font-mono text-mono-sm font-medium text-on-surface-variant">
+                Kualitas: {state.quality}
+              </span>
               <input
                 type="range"
                 min={1}
@@ -268,21 +272,21 @@ export function ImageOptionsPanel({
                 value={state.quality}
                 disabled={disabled}
                 onChange={(event) => patch({ quality: Number(event.target.value) })}
-                className="accent-primary"
+                className="accent-[var(--primary)]"
               />
             </label>
           )}
 
           {state.compression === 'quality' && (tool === 'compress' || outputFormat === 'png') && (
-            <p className="text-xs text-muted">
+            <p className="text-label-sm text-on-surface-variant">
               PNG memakai optimasi lossless; slider kualitas hanya berlaku untuk JPEG/WebP.
             </p>
           )}
 
           {state.compression === 'target' && (
             <div className="flex flex-wrap items-end gap-2">
-              <label className="flex flex-col gap-1 text-sm">
-                <span className="text-muted">Batas</span>
+              <label className="flex flex-col gap-1">
+                <span className="text-label-md font-semibold text-on-surface-variant">Batas</span>
                 <input
                   type="text"
                   inputMode="decimal"
@@ -291,24 +295,24 @@ export function ImageOptionsPanel({
                   placeholder="mis. 200"
                   onChange={(event) => patch({ targetValue: event.target.value })}
                   aria-label="Batas ukuran target"
-                  className="w-28 rounded-lg border border-outline/30 bg-canvas px-2 py-1 text-text"
+                  className={`${inputClass} w-28`}
                 />
               </label>
-              <label className="flex flex-col gap-1 text-sm">
-                <span className="text-muted">Satuan</span>
+              <label className="flex flex-col gap-1">
+                <span className="text-label-md font-semibold text-on-surface-variant">Satuan</span>
                 <select
                   value={state.targetUnit}
                   disabled={disabled}
                   onChange={(event) => patch({ targetUnit: event.target.value as 'KB' | 'MB' })}
                   aria-label="Satuan target"
-                  className="rounded-lg border border-outline/30 bg-canvas px-2 py-1 text-text"
+                  className={inputClass}
                 >
                   <option value="KB">KB</option>
                   <option value="MB">MB</option>
                 </select>
               </label>
               {(tool === 'compress' || outputFormat === 'png') && (
-                <p className="w-full text-xs text-muted">
+                <p className="w-full text-label-sm text-on-surface-variant">
                   PNG tidak punya kualitas lossy. Bila target mustahil, pilih JPEG/WebP.
                 </p>
               )}
@@ -317,20 +321,24 @@ export function ImageOptionsPanel({
         </fieldset>
       )}
 
-      <label className="flex items-center gap-2 text-sm text-text">
+      <label className="flex min-h-[44px] items-center gap-2 text-body-md text-on-surface">
         <input
           type="checkbox"
           checked={state.autoName}
           disabled={disabled}
           onChange={(event) => patch({ autoName: event.target.checked })}
-          className="h-4 w-4 accent-primary"
+          className="h-4 w-4 accent-[var(--primary)]"
         />
         <span>Nama otomatis (hasil_1, hasil_2, …)</span>
       </label>
 
       {problem && (
-        <p role="alert" className="text-sm text-danger">
-          {problem}
+        <p
+          role="alert"
+          className="flex items-start gap-2 rounded-md border border-error bg-error-container px-3 py-2 text-label-md font-semibold text-on-error-container"
+        >
+          <Icon name="circle-alert" size={16} className="mt-0.5 shrink-0 text-error" />
+          <span>{problem}</span>
         </p>
       )}
     </section>

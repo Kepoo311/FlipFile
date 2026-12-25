@@ -2,14 +2,14 @@
 
 **Janji utama:** “Ubah file harian, cepat dan tanpa upload.” Tagline utama bahasa Inggris: “Convert files fast. Stay offline.” Versi kasual: “Drop, flip, done.” Gunakan satu tagline per konteks, bukan ketiganya sekaligus.
 
-Acuan: *Blueprint FlipFile V1* §1–2. Nilai ukuran, tata letak, teks Indonesia dan token turunan di bawah adalah default desain. Perilaku file mengikuti [TECH_SPEC.md](TECH_SPEC.md). Jangan mengorbankan aksesibilitas demi meniru ukuran contoh.
+Acuan visual: `design-reference/stitch_flipfile_ui_redesign/flipfile_design_system.md` (token, tipografi, spacing, radius, motion) serta `*/screen.png` untuk susunan desktop dan Android. Perilaku file mengikuti [TECH_SPEC.md](TECH_SPEC.md). Jangan mengorbankan aksesibilitas demi meniru ukuran contoh. Alat demo di referensi (baris “Kondisi: …”, tombol “Simulasi …”, data contoh, kotak warna pengganti thumbnail) tidak ditiru.
 
 ## 1. Alur tanpa menu bertingkat
 
 **Beranda → pilih alat → pilih file → atur seperlunya → konversi → simpan atau bagikan.** Semua alat dapat ditemukan dari satu beranda. Tidak ada login, carousel, iklan, promosi V2, sidebar wajib, atau layar sambutan yang menghambat penggunaan.
 
 ```text
-FlipFile                                      Diproses di perangkat
+FlipFile                                      Diproses di perangkat  [tema]
 Ubah file harian, cepat dan tanpa upload.
 
 Gambar
@@ -19,55 +19,70 @@ PDF
 [ Gabung PDF  ]  [ Pisah PDF      ]  [ Putar & Hapus ] [ PDF ke Gambar ]
 ```
 
-**Batch bukan kartu kesembilan.** Pilih beberapa gambar pada alat yang sama untuk menampilkan jumlah file dan opsi penamaan. “Gambar ke PDF” membuat satu dokumen, bukan satu dokumen per foto. Pengguna yang menjatuhkan file di beranda desktop melihat alat yang sesuai; jangan memilih alat atau memulai konversi secara diam-diam. Jika kombinasi file tidak cocok, sebutkan file yang perlu dikeluarkan.
+**Batch bukan kartu kesembilan.** Pilih beberapa gambar pada alat yang sama untuk menampilkan jumlah file dan opsi penamaan. “Gambar ke PDF” membuat satu dokumen, bukan satu dokumen per foto. Pengguna yang menjatuhkan file di beranda desktop melihat alat yang sesuai; jangan memilih alat atau memulai konversi secara diam-diam. Jika kombinasi file tidak cocok, sebutkan file yang perlu dikeluarkan. (Zona seret dan saran alat otomatis di Beranda termasuk fitur baru yang ditunda — belum ada di UI.)
 
 ### Desktop
 
-- Konten beranda maksimal 1120 px, padding 32 px. Empat kolom bila lebar konten ≥ 960 px, dua kolom mulai 560 px, satu kolom di bawahnya. Jarak kartu 16 px. Utamakan semua kartu terlihat pada jendela normal, tetapi izinkan scroll pada zoom tinggi.
-- Halaman alat: judul dan tombol Kembali di atas. Sebelah kiri area drop, daftar file atau grid halaman berisi thumbnail tiap halaman (150 px) beserta panel **Pratinjau** halaman terpilih (360 px). Sebelah kanan opsi serta tombol aksi. Pada lebar konten kurang dari 800 px, tumpuk panel. Selalu sediakan **Pilih file** sebagai alternatif drag & drop. Klik halaman untuk memilihnya; thumbnail dan panel pratinjau mengikuti rotasi kerja, tanda hapus (`opacity-40` + teks "ditandai dihapus"), dan urutan hasil.
+- Konten beranda maksimal 1280 px, padding halaman 24 px, jarak vertikal 24 px. Empat kolom kartu alat pada lebar konten ≥ 960 px, dua kolom mulai 560 px, satu kolom di bawahnya. Jarak kartu 16 px. Utamakan semua kartu terlihat pada jendela normal, tetapi izinkan scroll pada zoom tinggi. Header berisi ikon aplikasi, judul `FlipFile`, tagline, badge teal **Diproses di perangkat** (teal dikhususkan hanya untuk badge ini), dan tombol ganti tema.
+- Halaman alat: header berisi tombol `← Kembali`, judul alat, petunjuk, badge, dan tombol ganti tema. Tata letak dua kolom (7:5): **kolom kiri** area seret, pemberitahuan, daftar file (thumbnail + kontrol), grid halaman (bila ada), lalu panel **Pratinjau** di bawahnya; **kolom kanan** panel Opsi lalu tombol aksi utama, dengan kondisi *sticky* agar panel Opsi dan tombol aksi terlihat tanpa scroll pada jendela 1280×800. Panel hasil (ResultPanel) berada di kolom kanan di bawah tombol aksi. Pada lebar konten kurang dari 800 px, tumpuk panel. Selalu sediakan **Pilih file** sebagai alternatif drag & drop. Klik halaman untuk memilihnya; thumbnail dan panel pratinjau mengikuti rotasi kerja, tanda hapus (`opacity-40` + teks "ditandai dihapus"), dan urutan hasil.
 - Setelah penyimpanan berhasil, tampilkan **Buka folder** dan **Konversi lagi**. Jangan membuka folder otomatis. Tampilkan nama hasil, bukan path sensitif penuh.
 
 ### Android
 
-- Ikuti safe area dan ukuran font sistem. Padding 16 dp, gap 12 dp, dua kolom bila tiap kartu bisa memuat label lengkap. Turun ke satu kolom pada layar kecil atau teks besar. Beranda tetap satu halaman yang bisa digulir.
-- Layar alat: tombol kembali, nama alat, file, opsi, lalu tombol utama di bawah. Sisakan ruang agar tombol tidak menutup konten, keyboard atau navigasi sistem. Tombol Back dan tombol kembali di UI memiliki perilaku sama.
+- Ikuti safe area dan ukuran font sistem. Padding 16 dp, gap 12 dp, dua kolom bila tiap kartu bisa memuat label lengkap. Turun ke satu kolom pada layar kecil atau teks besar. Beranda tetap satu halaman yang bisa digulir. Header berisi ikon aplikasi, judul, tagline, badge, tombol ganti tema.
+- Layar alat: tombol kembali, nama alat, kotak pemilih file, daftar file, **Pratinjau**, grid halaman, lalu opsi di dalam **bottom sheet** (semua kontrol opsi yang ada tetap lengkap, termasuk input, chip, validasi) dengan tombol aksi utama **menempel di bawah layar**. Sisakan ruang agar tombol tidak menutup konten, keyboard, atau navigasi sistem. Tombol Back dan tombol kembali di UI memiliki perilaku sama. Semua target sentuh minimal 44 dp.
 - Di hasil, **Simpan** dan **Bagikan** tersedia saat file lokal siap. Untuk banyak hasil: **Simpan semua** dan aksi Bagikan per item. Jangan menganggap penerima atau aplikasi tertentu terpasang.
 
 ## 2. Sistem visual
 
-**Ikon aplikasi:** dua lembar dokumen bertumpuk — lembar belakang biru sedikit miring ke kiri, lembar depan putih berisi tiga garis teks biru — di atas latar slate gelap (`#0F172A`) berbentuk squircle. Di sudut kanan bawah lembar depan ada segel lingkaran biru berisi dua panah putih melengkung yang membentuk lingkaran (simbol tukar/putar). Tanpa huruf atau teks; tanpa roda gigi. Versi Android (`mobile/assets/icon.png` 1024×1024, `adaptive-icon.png`) dan desktop (`desktop/resources/icon.png` 512×512, `icon.ico`) memakai desain yang sama (sumber `scripts/make-icon.mjs`). Sederhanakan detail pada 16×16; tinjau hingga 512×512 serta dalam mask ikon adaptif Android. Gunakan ikon garis konsisten untuk alat; label teks tetap terlihat.
+**Ikon aplikasi:** dua lembar dokumen bertumpuk — lembar belakang biru sedikit miring ke kiri, lembar depan putih berisi tiga garis teks biru — di atas latar slate gelap (`#0F172A`) berbentuk squircle. Di sudut kanan bawah lembar depan ada segel lingkaran biru berisi dua panah putih melengkung yang membentuk lingkaran (simbol tukar/putar). Tanpa huruf atau teks; tanpa roda gigi. Versi Android (`mobile/assets/icon.png` 1024×1024, `adaptive-icon.png`) dan desktop (`desktop/resources/icon.png` 512×512, `icon.ico`) memakai desain yang sama (sumber `scripts/make-icon.mjs`). Sederhanakan detail pada 16×16; tinjau hingga 512×512 serta dalam mask ikon adaptif Android. Gunakan ikon garis Lucide (disalin inline sebagai SVG lokal, ISC) yang konsisten untuk alat dan kontrol; label teks tetap terlihat.
 
-Ikuti tema sistem sejak aplikasi dibuka dan ketika sistem beralih tema. Jangan mereset pekerjaan saat tema berubah. Nama token sama di Tailwind dan React Native; nilai dapat dipetakan ke implementasi masing-masing.
+**Tema:** mode gelap adalah tampilan utama menurut design system, tetapi aplikasi **mengikuti tema sistem saat dibuka** (`prefers-color-scheme` / `useColorScheme`). Tombol ganti tema (matahari/bulan) di header Beranda dan layar alat memungkinkan pengguna memilih terang/gelap; pilihan disimpan lokal (`localStorage` di desktop, preferensi aplikasi di Android). Bila belum ada pilihan, tema mengikuti perubahan sistem. Jangan mereset pekerjaan saat tema berubah. Satu sumber token: `desktop/src/renderer/src/styles.css` memetakan token ke variabel CSS + `@theme inline` Tailwind; Android memakai `mobile/src/theme.ts` dengan nama token yang sama.
 
-| Token | Gelap | Terang | Penggunaan |
+| Token | Gelap (utama) | Terang | Penggunaan |
 |---|---|---|---|
-| `canvas` | `#0F172A` | `#F8FAFC` | Latar layar |
-| `surface` | `#1E293B` | `#FFFFFF` | Kartu, panel, dialog |
-| `text` | `#F8FAFC` | `#0F172A` | Judul dan isi |
-| `muted` | `#CBD5E1` | `#475569` | Keterangan, ukuran |
-| `brand` | `#3B82F6` | `#3B82F6` | Identitas, ikon dekoratif |
-| `primary` | `#3B82F6` | `#1D4ED8` | Latar tombol utama |
-| `onPrimary` | `#0F172A` | `#FFFFFF` | Teks tombol utama |
-| `focus` | `#60A5FA` | `#1D4ED8` | Fokus keyboard, tautan |
-| `outline` | `#94A3B8` | `#64748B` | Batas input penting |
-| `success` | `#14B8A6` | `#0F766E` | Ikon centang dan status |
-| `danger` | `#FCA5A5` | `#B91C1C` | Pesan gagal atau hapus |
+| `primary` | `#60A5FA` | `#004AC6` | Teks/ikon aksen, fokus |
+| `on-primary` | `#081C3E` | `#FFFFFF` | Teks di atas `primary` |
+| `primary-container` | `#2563EB` | `#2563EB` | Latar tombol utama, tab aktif |
+| `on-primary-container` | `#FFFFFF` | `#FFFFFF` | Teks tombol utama |
+| `secondary` / `on-secondary` | `#94A3B8` / `#0F172A` | `#475569` / `#FFFFFF` | Aksen sekunder |
+| `secondary-container` / `on-secondary-container` | `#1E2945` / `#E2E8F0` | `#E2E8F0` / `#1E293B` | Kontrol sekunder |
+| `surface` | `#0B1120` | `#F8FAFC` | Latar layar |
+| `surface-dim` | `#070B14` | `#E2E8F0` | Latar paling gelap |
+| `surface-bright` | `#1E2945` | `#FFFFFF` | Permukaan terang |
+| `surface-container-lowest` | `#070B14` | `#FFFFFF` | Input, kolom teks |
+| `surface-container-low` | `#111A2E` | `#F1F5F9` | Kartu, panel |
+| `surface-container` | `#162038` | `#E9EFF6` | Kontrol, chip tidak aktif |
+| `surface-container-high` | `#1E2945` | `#E2E8F0` | Kotak ikon, kontrol aktif |
+| `surface-container-highest` | `#263456` | `#CBD5E1` | Batas paling tegas pada permukaan |
+| `on-surface` | `#F1F5F9` | `#0F172A` | Judul dan isi |
+| `on-surface-variant` | `#94A3B8` | `#475569` | Keterangan, ukuran |
+| `outline` | `#64748B` | `#64748B` | Batas input penting, ikon |
+| `outline-variant` | `#263456` | `#CBD5E1` | Garis tepi kartu/panel 1 px |
+| `error` / `on-error` | `#F87171` / `#450A0A` | `#BA1A1A` / `#FFFFFF` | Pesan galat, aksi hapus |
+| `error-container` / `on-error-container` | `#7F1D1D` / `#FEE2E2` | `#FEE2E2` / `#991B1B` | Latar pesan galat, tombol Hapus |
+| `device-badge` / `on-device-badge` | `#2DD4BF` / `#042F2E` | `#0F766E` / `#FFFFFF` | **Khusus** badge “Diproses di perangkat” |
+| `device-badge-container` / `on-device-badge-container` | `#0D2B30` / `#5EEAD4` | `#CCFBF1` / `#115E59` | Latar dan teks badge privasi |
+| `success` / `on-success` | `#4ADE80` / `#052E16` | `#15803D` / `#FFFFFF` | Status berhasil, simpan |
+| `success-container` / `on-success-container` | `#14532D` / `#DCFCE7` | `#DCFCE7` / `#14532D` | Latar pesan berhasil |
 
-Jangan memakai teks putih kecil di atas `#3B82F6`: kontrasnya sekitar 3,68:1. Pasangan tombol di tabel memberi sekitar 4,85:1 pada tema gelap dan 6,70:1 pada tema terang. Target minimum teks biasa 4,5:1, teks besar dan komponen penting 3:1. Uji juga keadaan hover, fokus dan aktif.
+Kontras yang sudah dihitung (WCAG 2.1): `on-surface` pada `surface` 17,2:1 (gelap) / 17,1:1 (terang); `on-surface-variant` pada `surface-container-low` 6,8:1 / 6,9:1; `on-primary-container` pada `primary-container` 5,2:1 keduanya; `on-device-badge-container` pada `device-badge-container` 10,1:1 / 6,7:1; `on-error-container` pada `error-container` 8,2:1 / 6,8:1; `error` pada `surface-container-low` 6,3:1 / 5,9:1. Merah dipakai eksklusif untuk hapus dan galat, teal eksklusif untuk badge privasi. Target minimum teks biasa 4,5:1, teks besar dan komponen penting 3:1. Uji juga keadaan hover, fokus, dan aktif.
 
-- **Tipografi:** font sistem lokal (Segoe UI di Windows, Roboto/sistem di Android). Judul layar 28/34 semibold, bagian 20/26 semibold, judul kartu 16/22 semibold, isi 16/24, keterangan 14/20. Angka adalah ukuran/tinggi baris dalam px desktop atau sp Android; hormati skala teks pengguna.
-- **Ruang:** skala 4, 8, 12, 16, 24, 32. Radius kartu 16, kontrol 12, thumbnail 8. Satu aksi utama menonjol per kondisi. Gunakan perubahan garis atau latar untuk hover/tekan, bukan pergeseran layout.
-- **Akses:** sasaran sentuh minimal 48 × 48 dp di Android; kontrol desktop minimal 40 px tinggi. Fokus keyboard terlihat dengan garis 2 px berjarak 2 px. Gunakan ikon dan teks, bukan warna saja. Hormati pengaturan pengurangan gerak.
+- **Tipografi:** **Plus Jakarta Sans** (variabel, dibundel lokal di `desktop/src/renderer/src/assets/fonts/`) untuk seluruh judul dan isi; **Source Code Pro** 500 untuk ukuran file, resolusi, skala, dan kode warna hex. Di Android font yang sama dibundel lokal (menyusul tahap Android; membutuhkan aset font / `expo-font` bila diperlukan). Skala: `display-lg` 36/44 700, `display-lg-mobile` 28/36 700, `headline-lg` 24/32 700, `headline-md` 20/28 600, `title-lg` 18/24 600, `title-md` 16/22 600, `body-lg` 15/22 400, `body-md` 14/20 400, `label-lg` 14/20 600, `label-md` 12/16 600, `label-sm` 12/16 500, `mono-sm` 12/16 500 (Source Code Pro). Hormati pengaturan skala teks pengguna di Android. Bila font belum tersedia, fallback sistem lokal (`system-ui`/`monospace`).
+- **Ruang:** grid 8 px dengan langkah mikro 4 px — 4, 8, 16, 24, 32, 40 px; margin halaman 24 px desktop, 16 px Android; jarak kartu 16 px. Radius: kontrol kecil/chip 8 px, kartu/panel/area seret/tombol utama 12 px, kartu besar 16 px, lencana penuh (9999 px). Gunakan lapisan tonal datar (`surface` → `surface-container-low` → `surface-container`) dan garis tepi tipis 1 px (`outline-variant`); hindari gradasi, bayangan berat, atau *backdrop-blur*.
+- **Motion:** perubahan status/hover/fokus 120 ms `ease-out`; permukaan masuk 200 ms `cubic-bezier(0.2, 0, 0, 1)`; keluar 150 ms `cubic-bezier(0.3, 0, 1, 1)`. Jangan menggeser tata letak saat hover/tekan; gunakan perubahan garis atau latar. Hormati `prefers-reduced-motion`.
+- **Akses:** sasaran sentuh minimal 48 × 48 dp di Android dan per design system minimal 44 px untuk kontrol utama/chip/input di mobile; kontrol desktop minimal 40 px tinggi (kontrol padat grid halaman 36 px mengikuti referensi). Fokus keyboard terlihat dengan garis 2 px berjarak 2 px (`focus-visible`). Gunakan ikon dan teks, bukan warna saja.
 
 ## 3. Komponen dan perilaku
 
 | Komponen | Isi dan interaksi |
 |---|---|
-| `ToolCard` | Ikon, judul, satu deskripsi singkat. Seluruh kartu satu target, dapat diaktifkan dengan Enter/Spasi. |
-| `FilePicker` | Jenis yang didukung dan apakah boleh jamak. Saat drag masuk, tampilkan teks diterima/ditolak. Batal tidak menghapus daftar. |
-| `FileRow` | Thumbnail, nama dengan ekstensi tetap terlihat, ukuran, status, hapus dari daftar, dan kontrol urutan (naik/turun) untuk alat yang urutannya menentukan hasil — Gambar ke PDF dan Gabung PDF. Sediakan akses ke nama lengkap untuk pembaca layar. |
-| `PageGrid` | Nomor halaman asli dan penanda file sumber. Thumbnail tiap halaman (dirender lokal, mengikuti rotasi dan tanda hapus), panel pratinjau menampilkan halaman terpilih. Seret untuk menyusun, juga ada Pindah naik/turun. Umumkan posisi baru. Rotasi terlihat sebelum simpan. |
-| `OptionsPanel` | Hanya opsi relevan. Validasi di sebelah kolom, berikan contoh perbaikan. Opsi batch terlihat hanya saat perlu. |
+| `ToolCard` | Kotak ikon garis, ikon chevron, judul, satu deskripsi singkat, teks `Buka alat`. Seluruh kartu satu target, dapat diaktifkan dengan Enter/Spasi. |
+| `ThemeToggle` | Tombol ikon 44 px (matahari di tema gelap, bulan di tema terang) di header Beranda dan layar alat; menyimpan pilihan tema lokal. |
+| `FilePicker` / `DropZone` | Area seret garis putus-putus dengan teks diterima/ditolak, tombol `Pilih file`. Batal tidak menghapus daftar. |
+| `FileRow` | Nomor urut, thumbnail gambar (atau ikon berkas untuk PDF), nama dengan ekstensi tetap terlihat, ukuran, status, hapus dari daftar, dan kontrol urutan (naik/turun) untuk alat yang urutannya menentukan hasil — Gambar ke PDF dan Gabung PDF. Sediakan akses ke nama lengkap untuk pembaca layar. |
+| `PageGrid` | Nomor halaman asli dan penanda file sumber. Thumbnail tiap halaman (dirender lokal, mengikuti rotasi dan tanda hapus), panel pratinjau menampilkan halaman terpilih. Pindah naik/turun dan Tukar. Umumkan posisi baru. Rotasi terlihat sebelum simpan. |
+| `OptionsPanel` | Hanya opsi relevan. Validasi di sebelah kolom, berikan contoh perbaikan. Opsi batch terlihat hanya saat perlu. Di Android semua kontrol opsi sama lengkap di dalam bottom sheet. |
 | `JobProgress` | Teks “Memproses 2 dari 5” bila diketahui; indikator tak tentu bila belum. Cegah submit ganda. Sediakan Batal dan jelaskan hasil yang telah disimpan tetap ada. |
 | `ResultPanel` | Bedakan “Siap disimpan” dari “Tersimpan”. Tampilkan ukuran awal → hasil, jumlah item sukses/gagal, dan tindakan berikutnya. Bila hasil lebih besar, tampilkan apa adanya. |
 
@@ -80,9 +95,11 @@ Jangan memakai teks putih kecil di atas `#3B82F6`: kontrasnya sekitar 3,68:1. Pa
 | Ubah Ukuran | 50%, 75%, 1080p atau piksel kustom. Kunci rasio aktif. Tampilkan dimensi hasil. | Ubah ukuran |
 | Gambar ke PDF | Urutan foto (naik/turun per item, urutan daftar = urutan halaman hasil), putar `⟳ 90°` per foto dengan label `Diputar N°` (akumulatif 0/90/180/270, bertahan saat urutan berubah), pratinjau ikut berputar, jumlah halaman. | Buat PDF |
 | Gabung PDF | Minimal dua PDF; susun **urutan file** (naik/turun) maupun urutan halaman. | Gabungkan |
-| Pisah PDF | Ekstrak ke satu PDF atau satu file per halaman. “Semua halaman” atau rentang seperti `1-3, 5`. | Ekstrak / Pisahkan |
+| Pisah PDF | Ekstrak ke satu PDF atau satu file per halaman. “Semua halaman” atau rentang seperti `1-3, 5`. | Pisahkan |
 | Putar & Hapus | Pilih halaman, putar, tandai hapus dan urungkan. Minimal satu halaman tersisa. | Terapkan perubahan |
-| PDF ke Gambar | Semua halaman atau rentang; PNG/JPEG. Tampilkan jumlah file yang akan dibuat. | Ekspor gambar |
+| PDF ke Gambar | Semua halaman atau rentang; PNG/JPEG; skala 1×/2×/3×. Tampilkan jumlah file yang akan dibuat. | Ekspor gambar |
+
+Fitur referensi yang **belum disetujui/ditunda** dan tidak boleh dibuat tampilan tiruannya: seret file di Beranda + saran alat otomatis, seret untuk ubah urutan file, urutan & putar di Ubah Format, Ukuran Halaman & Orientasi di Gambar ke PDF, konversi WebP otomatis, putar per halaman PDF ke Gambar. Label yang ada dipertahankan seperti sekarang.
 
 ## 4. Keadaan layar dan teks pemulihan
 
@@ -105,7 +122,8 @@ Jangan memakai teks putih kecil di atas `#3B82F6`: kontrasnya sekitar 3,68:1. Pa
 ## 5. Pemeriksaan sebelum rilis
 
 - [ ] Uji jendela sempit, zoom desktop 200%, Android potret/lanskap dan font besar. Nama panjang tidak menutupi tombol atau ekstensi.
-- [ ] Selesaikan alur tanpa mouse dan dengan TalkBack, termasuk reorder, error rentang, dialog batal, dan pemulihan fokus. **TalkBack di-drop** (D-018, S023): cukup alur tanpa mouse; kode aksesibilitas yang ada dibiarkan.
-- [ ] Beralih tema di tengah pekerjaan tanpa kehilangan file, opsi atau progres. Periksa kontras kedua tema.
+- [ ] Selesaikan alur tanpa mouse, termasuk reorder, error rentang, dialog batal, dan pemulihan fokus. **TalkBack di-drop** (D-018, S023): cukup alur tanpa mouse; kode aksesibilitas yang ada dibiarkan.
+- [ ] Beralih tema di tengah pekerjaan tanpa kehilangan file, opsi atau progres. Periksa kontras kedua tema (WCAG AA) dan simpan pilihan tema.
 - [ ] Verifikasi thumbnail, nomor halaman sumber, rasio foto, ukuran hasil lebih besar dan kegagalan sebagian.
 - [ ] Uji tanpa internet. Pastikan ikon, font dan pratinjau tetap tampil; tidak ada klaim tersimpan/terkirim sebelum waktunya.
+- [ ] Desktop 1280×800: panel Opsi dan tombol aksi terlihat tanpa scroll; Pratinjau di kolom kiri di bawah daftar file. Android 390×844: bottom sheet Opsi lengkap dan tombol aksi menempel; target sentuh ≥ 44 px.

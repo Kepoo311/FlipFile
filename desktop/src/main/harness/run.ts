@@ -411,6 +411,8 @@ async function runPhase2Test(window: BrowserWindow): Promise<void> {
     await record('readBack', () => gateReadBack(window, fixtures));
     await record('reveal', () => gateRevealFolder(window));
     await record('offline', () => gateOffline(window, fixtures));
+    await record('layout1280', () => gateLayout1280(window, fixtures));
+    await record('themeToggle', () => gateThemeToggle(window, fixtures));
 
     const ok = Object.values(steps).every((value) => {
       if (typeof value === 'object' && value !== null) {
@@ -1083,6 +1085,168 @@ async function gateOffline(window: BrowserWindow, fixtures: FixturePaths): Promi
       }
     }
   }
+}
+
+async function gateLayout1280(
+  window: BrowserWindow,
+  fixtures: FixturePaths,
+): Promise<Record<string, unknown>> {
+  await goHome(window);
+  const originalBounds = window.getBounds();
+  window.setContentSize(1280, 800);
+  await wait(500);
+
+  const home = (await window.webContents.executeJavaScript(`
+    (() => {
+      const cards = Array.from(document.querySelectorAll('main button')).filter((node) =>
+        (node.textContent || '').includes('Buka alat'),
+      );
+      const widths = cards.map((node) => Math.round(node.getBoundingClientRect().width));
+      const firstRow = cards.slice(0, 4).map((node) => Math.round(node.getBoundingClientRect().top));
+      const overflow = document.documentElement.scrollWidth > document.documentElement.clientWidth + 1;
+      return {
+        cards: cards.length,
+        minWidth: widths.length ? Math.min(...widths) : 0,
+        fourColumns: firstRow.length === 4 && new Set(firstRow).size === 1,
+        overflow,
+      };
+    })()
+  `)) as Record<string, unknown>;
+
+  await window.webContents.executeJavaScript(clickByText('button', 'Ubah Format'));
+  await wait(400);
+  await pickPaths(window, [fixtures.solidPng]);
+  await waitForText(window, 'kotak.png', 5000);
+  await wait(500);
+
+  const toolLayout = (await window.webContents.executeJavaScript(`
+    (() => {
+      const preview = Array.from(document.querySelectorAll('h3')).find((node) =>
+        (node.textContent || '').includes('Pratinjau'),
+      );
+      const options = Array.from(document.querySelectorAll('h3')).find((node) =>
+        (node.textContent || '').trim() === 'Opsi',
+      );
+      const list = document.querySelector('ul[aria-label="Daftar file terpilih"]');
+      const drop = document.querySelector('[class*="border-dashed"]');
+      const action = Array.from(document.querySelectorAll('button')).find((node) =>
+        (node.textContent || '').includes('Ubah format'),
+      );
+      const rect = (node) => (node ? node.getBoundingClientRect() : null);
+      const previewPanel = preview ? preview.closest('section') : null;
+      const optionsPanel = options ? options.closest('section') : null;
+      const pr = rect(previewPanel);
+      const or = rect(optionsPanel);
+      const lr = rect(list);
+      const dr = rect(drop);
+      const ar = rect(action);
+      return {
+        previewLeftOfOptions: Boolean(pr && or && pr.right <= or.left + 1),
+        previewBelowList: Boolean(pr && lr && pr.top >= lr.bottom - 1),
+        dropAboveList: Boolean(dr && lr && dr.bottom <= lr.top + 1),
+        gridTwoColumns: Boolean(pr && or && Math.abs(pr.top - (dr ? dr.top : pr.top)) < 400),
+        actionInViewport: Boolean(ar && ar.top >= 0 && ar.bottom <= window.innerHeight + 1),
+        optionsInViewport: Boolean(or && or.top >= 0 && or.top <= window.innerHeight),
+        actionBottom: ar ? Math.round(ar.bottom) : null,
+        viewportHeight: window.innerHeight,
+        optionsTop: or ? Math.round(or.top) : null,
+      };
+    })()
+  `)) as Record<string, unknown>;
+
+  await capturePainted(window, 'phase2-layout-1280.png');
+  window.setContentSize(originalBounds.width, originalBounds.height);
+  await wait(300);
+  await goHome(window);
+
+  return {
+    ok:
+      home['cards'] === 8 &&
+      home['fourColumns'] === true &&
+      home['overflow'] === false &&
+      toolLayout['previewLeftOfOptions'] === true &&
+      toolLayout['previewBelowList'] === true &&
+      toolLayout['dropAboveList'] === true &&
+      toolLayout['actionInViewport'] === true,
+    home,
+    tool: toolLayout,
+  };
+}
+
+async function gateThemeToggle(
+  window: BrowserWindow,
+  fixtures: FixturePaths,
+): Promise<Record<string, unknown>> {
+  await goHome(window);
+  nativeTheme.themeSource = 'light';
+  await wait(300);
+
+  const bodyBackground = (): Promise<string> =>
+    window.webContents.executeJavaScript('getComputedStyle(document.body).backgroundColor') as Promise<string>;
+
+  const initialLight = await bodyBackground();
+  await capturePainted(window, 'phase2-theme-light.png');
+  const toggle = (await window.webContents.executeJavaScript(`
+    (() => {
+      const button = document.querySelector('button[aria-label="Ganti ke tema gelap"], button[aria-label="Ganti ke tema terang"]');
+      if (!button) return null;
+      const label = button.getAttribute('aria-label');
+      button.click();
+      return label;
+    })()
+  `)) as string | null;
+  await wait(300);
+  const afterClick = await bodyBackground();
+  const stored = (await window.webContents.executeJavaScript(
+    "window.localStorage.getItem('flipfile.theme')",
+  )) as string | null;
+
+  await window.webContents.executeJavaScript(clickByText('button', 'Ubah Format'));
+  await wait(400);
+  await pickPaths(window, [fixtures.solidPng]);
+  await waitForText(window, 'kotak.png', 5000);
+  const keptOnTool = (await window.webContents.executeJavaScript(
+    "document.body.innerText.includes('kotak.png')",
+  )) as boolean;
+  const toolBackground = await bodyBackground();
+  await capturePainted(window, 'phase2-theme-dark.png');
+
+  await window.webContents.executeJavaScript(`
+    (() => {
+      const button = document.querySelector('button[aria-label="Ganti ke tema gelap"], button[aria-label="Ganti ke tema terang"]');
+      button?.click();
+    })()
+  `);
+  await wait(300);
+  const toggledBack = await bodyBackground();
+  const storedBack = (await window.webContents.executeJavaScript(
+    "window.localStorage.getItem('flipfile.theme')",
+  )) as string | null;
+
+  await window.webContents.executeJavaScript(`window.localStorage.removeItem('flipfile.theme')`);
+  await window.webContents.executeJavaScript(`document.documentElement.removeAttribute('data-theme')`);
+  nativeTheme.themeSource = 'system';
+  await wait(200);
+  await goHome(window);
+
+  return {
+    ok:
+      toggle !== null &&
+      afterClick !== initialLight &&
+      stored === 'dark' &&
+      keptOnTool === true &&
+      toolBackground === afterClick &&
+      toggledBack === initialLight &&
+      storedBack === 'light',
+    initialLight,
+    toggle,
+    afterClick,
+    stored,
+    keptOnTool,
+    toolBackground,
+    toggledBack,
+    storedBack,
+  };
 }
 
 async function gateBatchAutoName(

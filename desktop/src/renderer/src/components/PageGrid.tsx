@@ -3,6 +3,7 @@ import { useState, type DragEvent, type ReactNode } from 'react';
 import { pageKey, type PageEntry } from '../entries';
 import { moveItem, nextRotation } from '../reorder';
 import { usePdfThumbnail } from '../use-pdf-thumbnail';
+import { Icon } from './Icon';
 
 export type { PageEntry };
 export { pageKey };
@@ -17,6 +18,9 @@ type Props = {
   onSelect: (key: string) => void;
   onChange: (next: readonly PageEntry[]) => void;
 };
+
+const actionClass =
+  'inline-flex min-h-[36px] items-center justify-center gap-1 rounded-sm border border-outline-variant bg-surface-container px-2 text-label-md font-semibold text-on-surface transition-colors duration-[120ms] hover:border-primary hover:text-primary disabled:opacity-40';
 
 function PageThumb({
   entry,
@@ -38,8 +42,8 @@ function PageThumb({
       disabled={disabled}
       aria-pressed={selected}
       aria-label={`Pilih halaman ${entry.page} ${entry.fileName}`}
-      className={`flex h-[112px] w-full items-center justify-center overflow-hidden rounded-lg border p-1 disabled:cursor-default ${
-        selected ? 'border-primary bg-primary/5' : 'border-outline/20 bg-white'
+      className={`flex h-[112px] w-full items-center justify-center overflow-hidden rounded-sm border p-1 disabled:cursor-default ${
+        selected ? 'border-primary bg-surface-container' : 'border-outline-variant bg-white'
       }`}
     >
       {thumbnail.status === 'ready' ? (
@@ -47,11 +51,11 @@ function PageThumb({
           data-testid="page-thumb"
           src={thumbnail.dataUrl}
           alt={`Thumbnail halaman ${entry.page}`}
-          className={`h-full w-full object-contain ${entry.deleted ? 'opacity-35 grayscale' : ''}`}
+          className={`h-full w-full object-contain ${entry.deleted ? 'opacity-40 grayscale' : ''}`}
           draggable={false}
         />
       ) : (
-        <span className="text-xs text-muted">
+        <span className="text-label-sm text-on-surface-variant">
           {thumbnail.status === 'error' ? 'Gagal' : 'Memuat…'}
         </span>
       )}
@@ -120,7 +124,7 @@ export function PageGrid({
 
   if (entries.length === 0) {
     return (
-      <p className="rounded-xl border border-outline/25 bg-surface px-3 py-2 text-sm text-muted">
+      <p className="rounded-md border border-outline-variant bg-surface-low px-4 py-3 text-body-md text-on-surface-variant">
         Halaman muncul setelah file dipilih.
       </p>
     );
@@ -130,11 +134,14 @@ export function PageGrid({
 
   return (
     <div className="flex flex-col gap-2">
-      <p className="text-xs text-muted">
+      <p className="text-body-md text-on-surface-variant">
         {entries.length} halaman · {remaining} dipakai
         {allowReorder ? ' · urutan di bawah adalah urutan hasil' : ''}
       </p>
-      <ol className="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-2" aria-label="Urutan halaman">
+      <ol
+        className="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-2"
+        aria-label="Urutan halaman"
+      >
         {entries.map((entry, index) => {
           const key = pageKey(entry);
           const selected = selectedKey === key;
@@ -152,8 +159,14 @@ export function PageGrid({
                 if (allowReorder) handleDrop(event, index);
               }}
               onDragEnd={() => setDragIndex(null)}
-              className={`flex flex-col gap-1 rounded-xl border p-2 ${
-                selected ? 'border-primary ring-1 ring-primary' : isSwapSource ? 'border-success ring-1 ring-success' : entry.deleted ? 'border-danger/40 bg-danger/5 opacity-70' : 'border-outline/25 bg-surface'
+              className={`flex flex-col gap-2 rounded-md border p-2 ${
+                selected
+                  ? 'border-2 border-primary bg-surface-low'
+                  : isSwapSource
+                    ? 'border-2 border-success bg-surface-low'
+                    : entry.deleted
+                      ? 'border-error bg-error-container/40'
+                      : 'border-outline-variant bg-surface-low'
               }`}
             >
               <PageThumb
@@ -162,17 +175,29 @@ export function PageGrid({
                 disabled={disabled}
                 onSelect={() => onSelect(key)}
               />
-              <div className="flex items-center justify-between">
-                <span className="text-sm font-semibold text-text">Hal. {entry.page}</span>
-                <span className="text-xs text-muted">#{index + 1}</span>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-title-md font-semibold text-on-surface">Hal. {entry.page}</span>
+                <span className="font-mono text-mono-sm font-medium text-on-surface-variant">
+                  #{index + 1}
+                </span>
               </div>
-              <span className="truncate text-xs text-muted" title={entry.fileName}>
+              <span
+                className="truncate text-label-sm text-on-surface-variant"
+                title={entry.fileName}
+              >
                 {entry.fileName}
               </span>
-              <span className="text-xs text-muted">
-                {entry.deleted ? 'Dihapus' : `Rotasi ${entry.rotation}°`}
-              </span>
-              <div className="mt-1 flex flex-wrap gap-1">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-label-sm text-on-surface-variant">
+                  {`Rotasi ${entry.rotation}°`}
+                </span>
+                {entry.deleted ? (
+                  <span className="rounded-sm bg-error-container px-2 py-0.5 text-label-sm font-medium text-on-error-container">
+                    Dihapus
+                  </span>
+                ) : null}
+              </div>
+              <div className="flex flex-wrap gap-1">
                 {allowReorder && (
                   <>
                     <button
@@ -180,18 +205,18 @@ export function PageGrid({
                       onClick={() => move(index, -1)}
                       disabled={disabled || index === 0}
                       aria-label={`Naikkan halaman ${entry.page}`}
-                      className="rounded border border-outline/30 px-1.5 py-0.5 text-xs text-muted hover:border-primary hover:text-primary disabled:opacity-40"
+                      className={`${actionClass} w-8 px-0`}
                     >
-                      ↑
+                      <Icon name="arrow-up" size={14} />
                     </button>
                     <button
                       type="button"
                       onClick={() => move(index, 1)}
                       disabled={disabled || index === entries.length - 1}
                       aria-label={`Turunkan halaman ${entry.page}`}
-                      className="rounded border border-outline/30 px-1.5 py-0.5 text-xs text-muted hover:border-primary hover:text-primary disabled:opacity-40"
+                      className={`${actionClass} w-8 px-0`}
                     >
-                      ↓
+                      <Icon name="arrow-down" size={14} />
                     </button>
                     {swapSource === null ? (
                       <button
@@ -199,7 +224,7 @@ export function PageGrid({
                         onClick={() => setSwapSource(key)}
                         disabled={disabled}
                         aria-label={`Tukar posisi halaman ${entry.page}`}
-                        className="rounded border border-outline/30 px-1.5 py-0.5 text-xs text-muted hover:border-success hover:text-success disabled:opacity-40"
+                        className={actionClass}
                       >
                         Tukar
                       </button>
@@ -209,7 +234,7 @@ export function PageGrid({
                         onClick={() => swap(swapSource, key)}
                         disabled={disabled}
                         aria-label={`Tukar dengan halaman ${entry.page}`}
-                        className="rounded border border-success px-1.5 py-0.5 text-xs font-semibold text-success disabled:opacity-40"
+                        className="inline-flex min-h-[36px] items-center justify-center rounded-sm border border-success bg-surface-container px-2 text-label-md font-semibold text-success disabled:opacity-40"
                       >
                         {isSwapSource ? 'Batal' : 'Tukar di sini'}
                       </button>
@@ -222,9 +247,9 @@ export function PageGrid({
                     onClick={() => rotate(index)}
                     disabled={disabled || entry.deleted}
                     aria-label={`Putar halaman ${entry.page}`}
-                    className="rounded border border-outline/30 px-1.5 py-0.5 text-xs text-muted hover:border-primary hover:text-primary disabled:opacity-40"
+                    className={`${actionClass} w-8 px-0`}
                   >
-                    ⟳
+                    <Icon name="rotate-cw" size={14} />
                   </button>
                 )}
                 {allowDelete && (
@@ -233,7 +258,11 @@ export function PageGrid({
                     onClick={() => toggleDelete(index)}
                     disabled={disabled || (!entry.deleted && remaining === 1)}
                     aria-label={`${entry.deleted ? 'Batalkan hapus' : 'Hapus'} halaman ${entry.page}`}
-                    className="rounded border border-outline/30 px-1.5 py-0.5 text-xs text-muted hover:border-danger hover:text-danger disabled:opacity-40"
+                    className={`inline-flex min-h-[36px] flex-1 items-center justify-center rounded-sm border px-2 text-label-md font-semibold transition-opacity duration-[120ms] hover:opacity-90 disabled:opacity-40 ${
+                      entry.deleted
+                        ? 'border-outline-variant bg-surface-container text-on-surface'
+                        : 'border-error bg-error-container text-on-error-container'
+                    }`}
                   >
                     {entry.deleted ? 'Batal' : 'Hapus'}
                   </button>

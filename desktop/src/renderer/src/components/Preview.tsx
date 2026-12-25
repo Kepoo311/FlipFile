@@ -2,6 +2,7 @@ import type { FileItem } from '@flipfile/shared';
 import { useEffect, useState, type ReactNode } from 'react';
 
 import { usePdfThumbnail } from '../use-pdf-thumbnail';
+import { Icon } from './Icon';
 
 type PdfPageSelection = {
   fileId: string;
@@ -71,31 +72,35 @@ export function Preview({ file, pdfPage = null, rotation = 0 }: PreviewProps): R
   }, [file]);
 
   const caption = pdf ? `Halaman ${pdf.page} dari ${pdf.fileName}` : null;
+  const rotationCaption = imageRotation === 0 ? null : `Diputar ${imageRotation}°`;
 
   return (
-    <div className="flex min-h-[240px] flex-col gap-2 rounded-2xl border border-outline/25 bg-surface p-4">
+    <section className="flex min-h-[240px] flex-col gap-2 rounded-lg border border-outline-variant bg-surface-low p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h3 className="text-sm font-semibold text-text">Pratinjau</h3>
-        <span className="text-xs text-muted">
-          {caption ?? (imageRotation === 0 ? null : `Diputar ${imageRotation}°`)}
+        <h3 className="flex items-center gap-2 text-title-md font-semibold text-on-surface">
+          <Icon name="image" size={18} className="text-primary" />
+          Pratinjau
+        </h3>
+        <span className="font-mono text-mono-sm font-medium text-on-surface-variant">
+          {caption ?? rotationCaption}
         </span>
       </div>
 
-      {!file && <p className="text-sm text-muted">Belum ada file dipilih.</p>}
+      {!file && <p className="text-body-md text-on-surface-variant">Belum ada file dipilih.</p>}
 
       {file && file.kind !== 'pdf' && state.status === 'loading' && (
-        <p className="text-sm text-muted">Memuat pratinjau…</p>
+        <p className="text-body-md text-on-surface-variant">Memuat pratinjau…</p>
       )}
       {file && file.kind !== 'pdf' && state.status === 'error' && (
-        <p className="text-sm text-muted">{state.message}</p>
+        <p className="text-body-md text-on-surface-variant">{state.message}</p>
       )}
       {file && file.kind !== 'pdf' && state.status === 'ready' && (
         <div
           data-testid="preview-box"
-          className="flex h-[240px] items-center justify-center overflow-hidden rounded-lg border border-outline/20 p-2"
+          className="flex h-[240px] items-center justify-center overflow-hidden rounded-md border border-outline-variant p-2"
           style={{
             backgroundImage:
-              'repeating-conic-gradient(rgba(255, 255, 255, 0.045) 0% 25%, transparent 0% 50%)',
+              'repeating-conic-gradient(rgba(148, 163, 184, 0.16) 0% 25%, transparent 0% 50%)',
             backgroundSize: '16px 16px',
           }}
         >
@@ -121,22 +126,22 @@ export function Preview({ file, pdfPage = null, rotation = 0 }: PreviewProps): R
       )}
 
       {file && file.kind === 'pdf' && !pdf && (
-        <p className="text-sm text-muted">
+        <p className="text-body-md text-on-surface-variant">
           Pilih halaman di daftar halaman untuk melihat pratinjaunya.
         </p>
       )}
 
       {file && pdf && thumbnail.status === 'loading' && (
-        <p className="text-sm text-muted">Memuat halaman {pdf.page}…</p>
+        <p className="text-body-md text-on-surface-variant">Memuat halaman {pdf.page}…</p>
       )}
       {file && pdf && thumbnail.status === 'error' && (
-        <p className="text-sm text-muted">Halaman ini gagal dirender.</p>
+        <p className="text-body-md text-on-surface-variant">Halaman ini gagal dirender.</p>
       )}
       {file && pdf && thumbnail.status === 'ready' && (
         <div
           data-testid="preview-box"
           data-pdf="true"
-          className="flex h-[240px] items-center justify-center overflow-hidden rounded-lg border border-outline/20 bg-white p-2"
+          className="flex h-[240px] items-center justify-center overflow-hidden rounded-md border border-outline-variant bg-white p-2"
         >
           <img
             data-testid="preview-pdf-image"
@@ -147,8 +152,11 @@ export function Preview({ file, pdfPage = null, rotation = 0 }: PreviewProps): R
         </div>
       )}
       {file && pdf?.deleted && (
-        <p className="text-xs text-danger">Halaman ini ditandai dihapus dan tidak akan ikut hasil.</p>
+        <p className="flex items-start gap-2 text-label-md font-semibold text-on-error-container">
+          <Icon name="circle-alert" size={16} className="mt-0.5 shrink-0 text-error" />
+          <span>Halaman ini ditandai dihapus dan tidak akan ikut hasil.</span>
+        </p>
       )}
-    </div>
+    </section>
   );
 }

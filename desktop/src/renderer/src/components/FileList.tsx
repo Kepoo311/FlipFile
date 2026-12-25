@@ -2,6 +2,8 @@ import { formatBytes, type FileItem } from '@flipfile/shared';
 import type { ReactNode } from 'react';
 
 import { KIND_LABEL } from '../tools';
+import { FileThumb } from './FileThumb';
+import { Icon } from './Icon';
 
 type FileListProps = {
   files: readonly FileItem[];
@@ -14,6 +16,9 @@ type FileListProps = {
   rotations?: Readonly<Record<string, number>>;
   onRotate?: (id: string) => void;
 };
+
+const controlClass =
+  'inline-flex min-h-[36px] min-w-[36px] items-center justify-center gap-1 rounded-sm border border-outline-variant bg-surface-container text-label-md font-semibold text-on-surface transition-colors duration-[120ms] hover:border-primary hover:text-primary disabled:opacity-40 disabled:hover:border-outline-variant disabled:hover:text-on-surface';
 
 export function FileList({
   files,
@@ -47,64 +52,78 @@ export function FileList({
         return (
           <li key={file.id}>
             <div
-              className={`flex items-center gap-2 rounded-xl border px-3 py-2 ${
-                isSelected ? 'border-primary bg-primary/5' : 'border-outline/25 bg-surface'
+              className={`flex flex-wrap items-center gap-2 rounded-md border p-2 transition-colors duration-[120ms] ${
+                isSelected
+                  ? 'border-primary bg-surface-low ring-1 ring-primary'
+                  : 'border-outline-variant bg-surface-low'
               }`}
             >
-              <span className="w-6 text-center text-sm tabular-nums text-muted">{index + 1}</span>
+              <span className="w-5 shrink-0 text-center font-mono text-mono-sm font-medium text-on-surface-variant">
+                {index + 1}
+              </span>
               {allowReorder && (
-                <div className="flex flex-col">
+                <div className="flex shrink-0 items-center gap-1">
                   <button
                     type="button"
                     onClick={() => onMove?.(file.id, -1)}
                     disabled={busy || index === 0}
                     aria-label={`Naikkan ${file.name}`}
-                    className="rounded border border-outline/30 px-1 text-[10px] leading-4 text-muted hover:border-primary hover:text-primary disabled:opacity-40"
+                    className={`${controlClass} w-9 px-0`}
                   >
-                    ↑
+                    <Icon name="arrow-up" size={16} />
                   </button>
                   <button
                     type="button"
                     onClick={() => onMove?.(file.id, 1)}
                     disabled={busy || index === files.length - 1}
                     aria-label={`Turunkan ${file.name}`}
-                    className="rounded border border-outline/30 px-1 text-[10px] leading-4 text-muted hover:border-primary hover:text-primary disabled:opacity-40"
+                    className={`${controlClass} w-9 px-0`}
                   >
-                    ↓
+                    <Icon name="arrow-down" size={16} />
                   </button>
                 </div>
               )}
+              <FileThumb id={file.id} name={file.name} kind={file.kind} sizeBytes={file.sizeBytes} />
               <button
                 type="button"
                 onClick={() => onSelect(file.id)}
                 aria-pressed={isSelected}
-                className="flex min-w-0 flex-1 flex-col items-start text-left"
+                className="flex min-w-0 flex-1 basis-[160px] flex-col items-start gap-0.5 text-left"
               >
-                <span className="w-full truncate text-sm font-medium text-text" title={file.name}>
+                <span
+                  className="w-full truncate text-title-md font-semibold text-on-surface"
+                  title={file.name}
+                >
                   {file.name}
                 </span>
-                <span className="text-xs text-muted">{detail}</span>
+                <span className="font-mono text-mono-sm font-medium text-on-surface-variant">
+                  {detail}
+                </span>
               </button>
-              {onRotate && (
+              <div className="flex shrink-0 items-center gap-1">
+                {onRotate && (
+                  <button
+                    type="button"
+                    onClick={() => onRotate(file.id)}
+                    disabled={busy}
+                    aria-label={`Putar ${file.name}`}
+                    className={`${controlClass} px-2`}
+                  >
+                    <Icon name="rotate-cw" size={14} />
+                    <span>90°</span>
+                  </button>
+                )}
                 <button
                   type="button"
-                  onClick={() => onRotate(file.id)}
+                  onClick={() => onRemove(file.id)}
                   disabled={busy}
-                  aria-label={`Putar ${file.name}`}
-                  className="rounded-lg border border-outline/30 px-2 py-1 text-xs font-medium text-muted hover:border-primary hover:text-primary disabled:opacity-50"
+                  aria-label={`Hapus ${file.name} dari daftar`}
+                  className="inline-flex min-h-[36px] items-center justify-center gap-1 rounded-sm border border-error bg-error-container px-3 text-label-md font-semibold text-on-error-container transition-opacity duration-[120ms] hover:opacity-90 disabled:opacity-50"
                 >
-                  ⟳ 90°
+                  <Icon name="trash-2" size={14} className="text-error" />
+                  <span>Hapus</span>
                 </button>
-              )}
-              <button
-                type="button"
-                onClick={() => onRemove(file.id)}
-                disabled={busy}
-                aria-label={`Hapus ${file.name} dari daftar`}
-                className="rounded-lg border border-outline/30 px-2 py-1 text-xs font-medium text-muted hover:border-danger hover:text-danger disabled:opacity-50"
-              >
-                Hapus
-              </button>
+              </div>
             </div>
           </li>
         );

@@ -8,13 +8,16 @@ import type {
   SaveResult,
   ToolId,
 } from '../../common/api';
+import { DeviceBadge } from './components/DeviceBadge';
 import { DropZone } from './components/DropZone';
 import { FileList } from './components/FileList';
+import { Icon } from './components/Icon';
 import { ImageOptionsPanel } from './components/ImageOptionsPanel';
 import { Notice } from './components/Notice';
 import { PageGrid } from './components/PageGrid';
 import { Preview } from './components/Preview';
 import { ResultPanel } from './components/ResultPanel';
+import { ThemeToggle } from './components/ThemeToggle';
 import { ToolCard } from './components/ToolCard';
 import { buildEntries, pageKey, type PageEntry } from './entries';
 import { defaultOptionsFor, imageOptionsProblem, toImageOptions, type ImageOptionState } from './image-options';
@@ -32,6 +35,18 @@ const PDF_ORDER_TOOLS: readonly ToolId[] = ['split', 'rotate-delete', 'pdf-to-im
 function isPdfTool(tool: ToolId): boolean {
   return tool === 'merge' || PDF_ORDER_TOOLS.includes(tool);
 }
+
+const chipLabel = (active: boolean): string =>
+  `inline-flex min-h-[40px] cursor-pointer items-center justify-center rounded-sm border px-3 text-label-md font-semibold transition-colors duration-[120ms] ${
+    active
+      ? 'border-primary bg-surface-container text-on-surface'
+      : 'border-outline-variant bg-surface-container text-on-surface-variant hover:border-primary hover:text-on-surface'
+  }`;
+
+const inputClass =
+  'min-h-[40px] rounded-md border border-outline-variant bg-surface-lowest px-3 text-body-md text-on-surface placeholder:text-on-surface-variant';
+
+const panelClass = 'flex flex-col gap-3 rounded-lg border border-outline-variant bg-surface-low p-4';
 
 export function App(): ReactNode {
   const [activeTool, setActiveTool] = useState<ToolId | null>(null);
@@ -362,55 +377,82 @@ export function App(): ReactNode {
 
   if (!tool) {
     return (
-      <main className="mx-auto flex min-h-full max-w-[1120px] flex-col gap-6 p-8">
-        <header className="flex flex-col gap-2">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h1 className="text-[28px] font-semibold leading-[34px] text-text">FlipFile</h1>
-            <span className="rounded-full border border-success/40 px-3 py-1 text-sm text-success">
-              {OFFLINE_LABEL}
+      <main className="mx-auto flex min-h-full w-full max-w-[1280px] flex-col gap-6 px-6 py-6">
+        <header className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-4">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-primary-container text-on-primary-container">
+              <Icon name="layers" size={24} />
             </span>
+            <div className="flex flex-col gap-1">
+              <h1 className="text-display-lg-mobile font-bold tracking-[-0.25px] text-on-surface sm:text-headline-lg sm:tracking-[-0.25px]">
+                FlipFile
+              </h1>
+              <p className="text-body-md text-on-surface-variant">{TAGLINE_ID}</p>
+            </div>
           </div>
-          <p className="text-base leading-6 text-muted">{TAGLINE_ID}</p>
+          <div className="flex items-center gap-2">
+            <DeviceBadge />
+            <ThemeToggle />
+          </div>
         </header>
 
-        <section className="flex flex-col gap-3" aria-labelledby="image-heading">
-          <h2 id="image-heading" className="text-xl font-semibold leading-[26px] text-text">
-            Gambar
-          </h2>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {IMAGE_TOOLS.map((item) => (
-              <ToolCard
-                key={item.id}
-                label={item.label}
-                description={item.description}
-                onClick={() => openTool(item.id)}
-              />
-            ))}
-          </div>
-        </section>
+        <div className="flex flex-1 flex-col gap-6">
+          <section className="flex flex-col gap-4" aria-labelledby="image-heading">
+            <div className="flex items-center gap-2">
+              <Icon name="image" size={20} className="text-primary" />
+              <h2
+                id="image-heading"
+                className="text-headline-md font-semibold tracking-[-0.15px] text-on-surface"
+              >
+                Gambar
+              </h2>
+            </div>
+            <div className="grid grid-cols-1 items-stretch gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {IMAGE_TOOLS.map((item) => (
+                <ToolCard
+                  key={item.id}
+                  toolId={item.id}
+                  label={item.label}
+                  description={item.description}
+                  onClick={() => openTool(item.id)}
+                />
+              ))}
+            </div>
+          </section>
 
-        <section className="flex flex-col gap-3" aria-labelledby="pdf-heading">
-          <h2 id="pdf-heading" className="text-xl font-semibold leading-[26px] text-text">
-            PDF
-          </h2>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {PDF_TOOLS.map((item) => (
-              <ToolCard
-                key={item.id}
-                label={item.label}
-                description={item.description}
-                onClick={() => openTool(item.id)}
-              />
-            ))}
-          </div>
-        </section>
+          <section className="flex flex-col gap-4" aria-labelledby="pdf-heading">
+            <div className="flex items-center gap-2">
+              <Icon name="file-text" size={20} className="text-primary" />
+              <h2
+                id="pdf-heading"
+                className="text-headline-md font-semibold tracking-[-0.15px] text-on-surface"
+              >
+                PDF
+              </h2>
+            </div>
+            <div className="grid grid-cols-1 items-stretch gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {PDF_TOOLS.map((item) => (
+                <ToolCard
+                  key={item.id}
+                  toolId={item.id}
+                  label={item.label}
+                  description={item.description}
+                  onClick={() => openTool(item.id)}
+                />
+              ))}
+            </div>
+          </section>
+        </div>
 
-        <p className="text-sm text-muted">{ALL_TOOLS.length} alat tersedia · semuanya lokal</p>
-
-        <footer className="mt-auto flex flex-wrap items-center gap-2 text-sm text-muted">
-          <span>{window.flipfile?.identity?.id ?? 'app.flipfile.converter'}</span>
-          <span aria-hidden="true">·</span>
-          <span>V1 lokal — {OFFLINE_LABEL}</span>
+        <footer className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-outline-variant pt-4">
+          <p className="text-body-md text-on-surface-variant">
+            {ALL_TOOLS.length} alat tersedia · semuanya lokal
+          </p>
+          <p className="flex flex-wrap items-center gap-2 font-mono text-mono-sm font-medium text-on-surface-variant">
+            <span>{window.flipfile?.identity?.id ?? 'app.flipfile.converter'}</span>
+            <span aria-hidden="true">·</span>
+            <span>V1 lokal — {OFFLINE_LABEL}</span>
+          </p>
         </footer>
       </main>
     );
@@ -433,28 +475,30 @@ export function App(): ReactNode {
   const processLabel = tool.id === 'pdf-to-image' ? 'Ekspor gambar' : tool.actionLabel;
 
   return (
-    <main className="mx-auto flex min-h-full max-w-[1120px] flex-col gap-6 p-8">
-      <header className="flex flex-col gap-2">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={goHome}
-              className="rounded-lg border border-outline/30 px-2 py-1 text-sm text-muted hover:border-primary hover:text-primary"
-            >
-              ← Kembali
-            </button>
-            <h1 className="text-[28px] font-semibold leading-[34px] text-text">{tool.label}</h1>
+    <main className="mx-auto flex min-h-full w-full max-w-[1280px] flex-col gap-4 px-6 py-6">
+      <header className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex min-w-0 flex-wrap items-center gap-4">
+          <button
+            type="button"
+            onClick={goHome}
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-md border border-outline-variant bg-surface-low px-4 text-label-md font-semibold text-on-surface transition-colors duration-[120ms] hover:border-primary hover:text-primary"
+          >
+            <Icon name="arrow-left" size={16} />
+            Kembali
+          </button>
+          <div className="flex min-w-0 flex-col gap-0.5">
+            <h1 className="text-headline-lg font-bold tracking-[-0.25px] text-on-surface">{tool.label}</h1>
+            <p className="text-body-md text-on-surface-variant">{tool.hint}</p>
           </div>
-          <span className="rounded-full border border-success/40 px-3 py-1 text-sm text-success">
-            {OFFLINE_LABEL}
-          </span>
         </div>
-        <p className="text-base leading-6 text-muted">{tool.hint}</p>
+        <div className="flex items-center gap-2">
+          <DeviceBadge />
+          <ThemeToggle />
+        </div>
       </header>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-        <div className="flex flex-col gap-4">
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+        <div className="flex min-w-0 flex-col gap-4 lg:col-span-7">
           <DropZone
             onPaths={handlePaths}
             acceptText={acceptTextFor(tool.accepts, tool.multiple)}
@@ -488,9 +532,7 @@ export function App(): ReactNode {
               onChange={(next) => setEntries([...next])}
             />
           )}
-        </div>
 
-        <div className="flex flex-col gap-4">
           <Preview
             file={selectedFile}
             rotation={selectedFile ? (rotations[selectedFile.id] ?? 0) : 0}
@@ -506,7 +548,9 @@ export function App(): ReactNode {
                 : null
             }
           />
+        </div>
 
+        <aside className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-6 lg:col-span-5">
           {isImageTool && (
             <ImageOptionsPanel
               tool={tool.id}
@@ -519,37 +563,30 @@ export function App(): ReactNode {
           )}
 
           {tool.id === 'image-to-pdf' && (
-            <p className="rounded-2xl border border-outline/25 bg-surface p-4 text-sm text-muted">
+            <p className="rounded-lg border border-outline-variant bg-surface-low p-4 text-body-md text-on-surface-variant">
               Urutan gambar di daftar menjadi urutan halaman PDF. Tombol ⟳ 90° memutar gambar searah jarum
               jam (akumulatif). WebP perlu diubah dulu ke PNG/JPEG lewat Ubah Format.
             </p>
           )}
 
           {tool.id === 'merge' && (
-            <p className="rounded-2xl border border-outline/25 bg-surface p-4 text-sm text-muted">
+            <p className="rounded-lg border border-outline-variant bg-surface-low p-4 text-body-md text-on-surface-variant">
               Semua halaman dari {files.length} PDF digabung sesuai urutan di atas. Atur urutan file lewat
               daftar ↑/↓; urutan halaman hasil juga bisa disusun di grid bawah.
             </p>
           )}
 
           {tool.id === 'split' && (
-            <section className="flex flex-col gap-3 rounded-2xl border border-outline/25 bg-surface p-4">
-              <h3 className="text-sm font-semibold text-text">Mode pisah</h3>
-              <div className="flex flex-wrap gap-2">
+            <section className={panelClass}>
+              <h3 className="text-label-lg font-semibold text-on-surface">Mode pisah</h3>
+              <div className="flex flex-wrap gap-1">
                 {(
                   [
                     ['perPage', 'Pecah per halaman'],
                     ['extract', 'Ekstrak jadi satu PDF'],
                   ] as const
                 ).map(([value, label]) => (
-                  <label
-                    key={value}
-                    className={`cursor-pointer rounded-lg border px-3 py-1.5 text-sm ${
-                      splitMode === value
-                        ? 'border-primary bg-primary/10 font-semibold text-text'
-                        : 'border-outline/30 text-muted'
-                    }`}
-                  >
+                  <label key={value} className={chipLabel(splitMode === value)}>
                     <input
                       type="radio"
                       name="split-mode"
@@ -562,14 +599,16 @@ export function App(): ReactNode {
                   </label>
                 ))}
               </div>
-              <label className="flex flex-col gap-1 text-sm">
-                <span className="text-muted">Halaman (kosongkan untuk semua, mis. 1-3, 5)</span>
+              <label className="flex flex-col gap-1">
+                <span className="text-label-md font-semibold text-on-surface-variant">
+                  Halaman (kosongkan untuk semua, mis. 1-3, 5)
+                </span>
                 <input
                   type="text"
                   value={pagesInput}
                   disabled={formDisabled}
                   onChange={(event) => setPagesInput(event.target.value)}
-                  className="rounded-lg border border-outline/30 bg-canvas px-2 py-1 text-text"
+                  className={`${inputClass} font-mono text-mono-sm font-medium`}
                   aria-label="Rentang halaman"
                 />
               </label>
@@ -577,29 +616,24 @@ export function App(): ReactNode {
           )}
 
           {tool.id === 'pdf-to-image' && (
-            <section className="flex flex-col gap-3 rounded-2xl border border-outline/25 bg-surface p-4">
-              <h3 className="text-sm font-semibold text-text">Opsi ekspor</h3>
-              <label className="flex flex-col gap-1 text-sm">
-                <span className="text-muted">Halaman (kosongkan untuk semua, mis. 1, 3)</span>
+            <section className={panelClass}>
+              <h3 className="text-label-lg font-semibold text-on-surface">Opsi ekspor</h3>
+              <label className="flex flex-col gap-1">
+                <span className="text-label-md font-semibold text-on-surface-variant">
+                  Halaman (kosongkan untuk semua, mis. 1, 3)
+                </span>
                 <input
                   type="text"
                   value={pagesInput}
                   disabled={formDisabled}
                   onChange={(event) => setPagesInput(event.target.value)}
-                  className="rounded-lg border border-outline/30 bg-canvas px-2 py-1 text-text"
+                  className={`${inputClass} font-mono text-mono-sm font-medium`}
                   aria-label="Halaman yang diekspor"
                 />
               </label>
-              <div className="flex flex-wrap gap-2">
+              <div className="grid grid-cols-2 gap-1">
                 {(['png', 'jpeg'] as const).map((format) => (
-                  <label
-                    key={format}
-                    className={`cursor-pointer rounded-lg border px-3 py-1.5 text-sm ${
-                      renderFormat === format
-                        ? 'border-primary bg-primary/10 font-semibold text-text'
-                        : 'border-outline/30 text-muted'
-                    }`}
-                  >
+                  <label key={format} className={chipLabel(renderFormat === format)}>
                     <input
                       type="radio"
                       name="render-format"
@@ -612,13 +646,15 @@ export function App(): ReactNode {
                   </label>
                 ))}
               </div>
-              <label className="flex flex-col gap-1 text-sm">
-                <span className="text-muted">Skala: {renderScale}×</span>
+              <label className="flex flex-col gap-1">
+                <span className="font-mono text-mono-sm font-medium text-on-surface-variant">
+                  Skala: {renderScale}×
+                </span>
                 <select
                   value={renderScale}
                   disabled={formDisabled}
                   onChange={(event) => setRenderScale(Number(event.target.value))}
-                  className="rounded-lg border border-outline/30 bg-canvas px-2 py-1 text-text"
+                  className={inputClass}
                 >
                   <option value={1}>1× (72 dpi)</option>
                   <option value={2}>2× (144 dpi)</option>
@@ -628,17 +664,18 @@ export function App(): ReactNode {
             </section>
           )}
 
-          <div className="flex flex-col gap-2 rounded-2xl border border-outline/25 bg-surface p-4">
+          <div className={panelClass}>
             <button
               type="button"
               onClick={() => void handleProcess()}
               disabled={!canProcess}
-              className="w-full rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-on-primary hover:bg-primary/90 disabled:opacity-50"
+              className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-md bg-primary-container px-4 text-label-lg font-semibold text-on-primary-container transition-opacity duration-[120ms] hover:opacity-90 disabled:opacity-50"
             >
+              <Icon name="arrow-left-right" size={16} />
               {busy ? 'Memproses…' : processLabel}
             </button>
             {busy && (
-              <div className="flex items-center justify-between gap-2 text-xs text-muted">
+              <div className="flex items-center justify-between gap-2 text-label-md font-semibold text-on-surface-variant">
                 <span>
                   {progress ? `Memproses ${Math.min(progress.done + 1, progress.total)} dari ${progress.total}` : 'Memproses…'}
                 </span>
@@ -646,7 +683,7 @@ export function App(): ReactNode {
                   <button
                     type="button"
                     onClick={() => void handleCancel()}
-                    className="rounded-lg border border-outline/30 px-2 py-1 text-muted hover:border-danger hover:text-danger"
+                    className="inline-flex min-h-[40px] items-center rounded-sm border border-outline-variant bg-surface-container px-3 text-label-md font-semibold text-on-surface transition-colors duration-[120ms] hover:border-error hover:text-error"
                   >
                     Batal
                   </button>
@@ -654,7 +691,7 @@ export function App(): ReactNode {
               </div>
             )}
             {!canProcess && !busy && (
-              <p className="text-xs text-muted">
+              <p className="text-label-md text-on-surface-variant">
                 {tool.id === 'merge'
                   ? 'Pilih minimal dua PDF untuk digabung.'
                   : files.length === 0
@@ -673,10 +710,10 @@ export function App(): ReactNode {
             onReset={() => void handleReset()}
             onRetryFailed={() => void handleRetryFailed()}
           />
-        </div>
+        </aside>
       </div>
 
-      <footer className="mt-auto flex flex-wrap items-center gap-2 text-sm text-muted">
+      <footer className="mt-auto flex flex-wrap items-center gap-2 border-t border-outline-variant pt-3 font-mono text-mono-sm font-medium text-on-surface-variant">
         <span>{window.flipfile?.identity?.id ?? 'app.flipfile.converter'}</span>
         <span aria-hidden="true">·</span>
         <span>
