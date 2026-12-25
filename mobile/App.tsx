@@ -1,24 +1,25 @@
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
-import {
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-  useColorScheme,
-} from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import {
-  APP_NAME,
-  OFFLINE_LABEL,
-  TAGLINE_ID,
-  getAppIdentity,
-} from '@flipfile/shared';
+import { APP_NAME, TAGLINE_ID, getAppIdentity } from '@flipfile/shared';
 
+import { Icon, type IconName } from './src/Icon';
+import { DeviceBadge, ThemeToggle } from './src/components/Chrome';
 import { ToolScreen } from './src/ToolScreen';
-import { dark, light, type Palette } from './src/theme';
-import { IMAGE_TOOLS, PDF_TOOLS, type Tool } from './src/tools';
+import { ThemeProvider, fontFamily, useTheme, type Palette } from './src/theme';
+import { IMAGE_TOOLS, PDF_TOOLS, type Tool, type ToolId } from './src/tools';
+
+const TOOL_ICON: Record<ToolId, IconName> = {
+  convert: 'arrow-left-right',
+  compress: 'minimize-2',
+  resize: 'maximize-2',
+  'image-to-pdf': 'file-plus',
+  merge: 'files',
+  split: 'scissors',
+  'rotate-delete': 'rotate-cw',
+  'pdf-to-image': 'file-image',
+};
 
 function ToolCard({
   tool,
@@ -37,28 +38,86 @@ function ToolCard({
       style={({ pressed }) => [
         styles.card,
         {
-          backgroundColor: palette.surface,
-          borderColor: pressed ? palette.focus : palette.outline,
-          opacity: pressed ? 0.92 : 1,
+          backgroundColor: palette.surfaceLow,
+          borderColor: pressed ? palette.primary : palette.outlineVariant,
         },
       ]}
     >
-      <Text style={[styles.cardTitle, { color: palette.text }]}>{tool.label}</Text>
-      <Text style={[styles.cardBody, { color: palette.muted }]}>{tool.description}</Text>
-      <Text style={[styles.cardHint, { color: palette.primary }]}>Pilih file</Text>
+      <View style={styles.cardTop}>
+        <View style={[styles.cardIcon, { backgroundColor: palette.surfaceHigh }]}>
+          <Icon name={TOOL_ICON[tool.id]} size={20} color={palette.primary} />
+        </View>
+        <Icon name="chevron-right" size={16} color={palette.onSurfaceVariant} />
+      </View>
+      <Text style={[styles.cardTitle, { color: palette.onSurface }]}>{tool.label}</Text>
+      <Text style={[styles.cardBody, { color: palette.onSurfaceVariant }]}>{tool.description}</Text>
+      <Text style={[styles.cardLink, { color: palette.primary }]}>Buka alat</Text>
     </Pressable>
   );
 }
 
-export default function App() {
-  const scheme = useColorScheme();
-  const palette = scheme === 'dark' ? dark : light;
+function Home({ onOpen }: { onOpen: (tool: Tool) => void }) {
+  const { palette, resolved } = useTheme();
   const identity = getAppIdentity();
-  const [activeTool, setActiveTool] = useState<Tool | null>(null);
-
   return (
-    <View style={[styles.screen, { backgroundColor: palette.canvas }]}>
-      <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
+    <ScrollView
+      style={{ backgroundColor: palette.surface }}
+      contentContainerStyle={styles.content}
+    >
+      <StatusBar style={resolved === 'dark' ? 'light' : 'dark'} />
+      <View style={styles.headerRow}>
+        <View style={styles.headerLeft}>
+          <View style={[styles.logo, { backgroundColor: palette.primaryContainer }]}>
+            <Icon name="layers" size={20} color={palette.onPrimaryContainer} />
+          </View>
+          <Text
+            style={[styles.title, { color: palette.onSurface }]}
+            accessibilityRole="header"
+          >
+            {APP_NAME}
+          </Text>
+        </View>
+        <ThemeToggle />
+      </View>
+      <Text style={[styles.tagline, { color: palette.onSurfaceVariant }]}>{TAGLINE_ID}</Text>
+      <View style={styles.badgeRow}>
+        <DeviceBadge />
+      </View>
+
+      <View style={styles.sectionRow}>
+        <Icon name="image" size={18} color={palette.primary} />
+        <Text style={[styles.section, { color: palette.onSurface }]}>Gambar</Text>
+      </View>
+      <View style={styles.grid}>
+        {IMAGE_TOOLS.map((tool) => (
+          <ToolCard key={tool.id} tool={tool} palette={palette} onPress={onOpen} />
+        ))}
+      </View>
+
+      <View style={styles.sectionRow}>
+        <Icon name="file-text" size={18} color={palette.primary} />
+        <Text style={[styles.section, { color: palette.onSurface }]}>PDF</Text>
+      </View>
+      <View style={styles.grid}>
+        {PDF_TOOLS.map((tool) => (
+          <ToolCard key={tool.id} tool={tool} palette={palette} onPress={onOpen} />
+        ))}
+      </View>
+
+      <View style={[styles.footerDivider, { borderColor: palette.outlineVariant }]}>
+        <Text style={[styles.footer, { color: palette.onSurfaceVariant }]}>
+          {identity.id} · Pilih alat untuk membuka file lokal
+        </Text>
+      </View>
+    </ScrollView>
+  );
+}
+
+function Root() {
+  const [activeTool, setActiveTool] = useState<Tool | null>(null);
+  const { palette } = useTheme();
+  return (
+    <View style={[styles.screen, { backgroundColor: palette.surface }]}>
       {activeTool ? (
         <ToolScreen
           key={activeTool.id}
@@ -67,37 +126,17 @@ export default function App() {
           onBack={() => setActiveTool(null)}
         />
       ) : (
-        <ScrollView contentContainerStyle={styles.content}>
-          <View style={styles.headerRow}>
-            <Text style={[styles.title, { color: palette.text }]} accessibilityRole="header">
-              {APP_NAME}
-            </Text>
-            <Text style={[styles.badge, { color: palette.success, borderColor: palette.success }]}>
-              {OFFLINE_LABEL}
-            </Text>
-          </View>
-          <Text style={[styles.tagline, { color: palette.muted }]}>{TAGLINE_ID}</Text>
-
-          <Text style={[styles.section, { color: palette.text }]}>Gambar</Text>
-          <View style={styles.grid}>
-            {IMAGE_TOOLS.map((tool) => (
-              <ToolCard key={tool.id} tool={tool} palette={palette} onPress={setActiveTool} />
-            ))}
-          </View>
-
-          <Text style={[styles.section, { color: palette.text }]}>PDF</Text>
-          <View style={styles.grid}>
-            {PDF_TOOLS.map((tool) => (
-              <ToolCard key={tool.id} tool={tool} palette={palette} onPress={setActiveTool} />
-            ))}
-          </View>
-
-          <Text style={[styles.footer, { color: palette.muted }]}>
-            {identity.id} · Pilih alat untuk membuka file lokal
-          </Text>
-        </ScrollView>
+        <Home onOpen={setActiveTool} />
       )}
     </View>
+  );
+}
+
+export default function App() {
+  return (
+    <ThemeProvider>
+      <Root />
+    </ThemeProvider>
   );
 }
 
@@ -106,40 +145,54 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   content: {
-    padding: 16,
-    paddingTop: 48,
-    paddingBottom: 48,
+    paddingHorizontal: 16,
+    paddingTop: 44,
+    paddingBottom: 32,
     gap: 12,
   },
   headerRow: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 8,
   },
-  title: {
-    fontSize: 28,
-    lineHeight: 34,
-    fontWeight: '600',
+  headerLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
   },
-  badge: {
-    fontSize: 13,
-    lineHeight: 18,
-    borderWidth: 1,
-    borderRadius: 999,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
+  logo: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  title: {
+    fontFamily: fontFamily.bold,
+    fontSize: 28,
+    lineHeight: 36,
+    letterSpacing: -0.25,
   },
   tagline: {
-    fontSize: 16,
-    lineHeight: 24,
+    fontFamily: fontFamily.regular,
+    fontSize: 14,
+    lineHeight: 20,
+  },
+  badgeRow: {
+    flexDirection: 'row',
+  },
+  sectionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 8,
   },
   section: {
+    fontFamily: fontFamily.semibold,
     fontSize: 20,
-    lineHeight: 26,
-    fontWeight: '600',
-    marginTop: 12,
+    lineHeight: 28,
+    letterSpacing: -0.15,
   },
   grid: {
     flexDirection: 'row',
@@ -148,32 +201,51 @@ const styles = StyleSheet.create({
   },
   card: {
     flexGrow: 1,
-    flexBasis: 140,
+    flexBasis: 150,
+    minHeight: 148,
     borderWidth: 1,
     borderRadius: 16,
     padding: 16,
     gap: 4,
-    minHeight: 120,
+  },
+  cardTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 8,
+  },
+  cardIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   cardTitle: {
+    fontFamily: fontFamily.semibold,
     fontSize: 16,
     lineHeight: 22,
-    fontWeight: '600',
   },
   cardBody: {
+    fontFamily: fontFamily.regular,
     fontSize: 14,
     lineHeight: 20,
   },
-  cardHint: {
-    fontSize: 12,
-    lineHeight: 16,
+  cardLink: {
+    fontFamily: fontFamily.semibold,
+    fontSize: 14,
+    lineHeight: 20,
     marginTop: 'auto',
-    fontWeight: '600',
-    textTransform: 'uppercase',
+    paddingTop: 8,
+  },
+  footerDivider: {
+    marginTop: 12,
+    borderTopWidth: 1,
+    paddingTop: 12,
   },
   footer: {
-    fontSize: 13,
-    lineHeight: 18,
-    marginTop: 12,
+    fontFamily: fontFamily.mono,
+    fontSize: 12,
+    lineHeight: 16,
   },
 });

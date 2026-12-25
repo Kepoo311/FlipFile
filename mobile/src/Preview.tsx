@@ -4,7 +4,8 @@ import { Image, StyleSheet, Text, View } from 'react-native';
 import type { FileItem } from '@flipfile/shared';
 
 import { renderPdfToFiles } from '../modules/pdf-native';
-import type { Palette } from './theme';
+import { Icon } from './Icon';
+import { fontFamily, type Palette } from './theme';
 
 export type PdfPageSelection = {
   fileId: string;
@@ -101,26 +102,29 @@ export function Preview({
   const caption = pdf ? `Halaman ${pdf.page} dari ${pdf.fileName}` : null;
 
   return (
-    <View style={[styles.panel, { borderColor: palette.outline, backgroundColor: palette.surface }]}>
+    <View style={[styles.panel, { borderColor: palette.outlineVariant, backgroundColor: palette.surfaceLow }]}>
       <View style={styles.header}>
-        <Text style={[styles.title, { color: palette.text }]}>Pratinjau</Text>
-        <Text style={[styles.caption, { color: palette.muted }]}>
+        <View style={styles.titleRow}>
+          <Icon name="image" size={18} color={palette.primary} />
+          <Text style={[styles.title, { color: palette.onSurface }]}>Pratinjau</Text>
+        </View>
+        <Text style={[styles.caption, { color: palette.onSurfaceVariant }]}>
           {caption ?? (imageRotation === 0 ? '' : `Diputar ${imageRotation}°`)}
         </Text>
       </View>
 
       {!file ? (
-        <Text style={[styles.message, { color: palette.muted }]}>Belum ada file dipilih.</Text>
+        <Text style={[styles.message, { color: palette.onSurfaceVariant }]}>Belum ada file dipilih.</Text>
       ) : null}
 
       {file && file.kind !== 'pdf' && image.status === 'loading' ? (
-        <Text style={[styles.message, { color: palette.muted }]}>Memuat pratinjau…</Text>
+        <Text style={[styles.message, { color: palette.onSurfaceVariant }]}>Memuat pratinjau…</Text>
       ) : null}
       {file && file.kind !== 'pdf' && image.status === 'error' ? (
-        <Text style={[styles.message, { color: palette.muted }]}>{image.message}</Text>
+        <Text style={[styles.message, { color: palette.onSurfaceVariant }]}>{image.message}</Text>
       ) : null}
       {file && file.kind !== 'pdf' && image.status === 'ready' ? (
-        <View style={[styles.box, { borderColor: palette.outline }]}>
+        <View style={[styles.box, { borderColor: palette.outlineVariant }]}>
           <Checker />
           <View
             style={
@@ -143,19 +147,19 @@ export function Preview({
       ) : null}
 
       {file && file.kind === 'pdf' && !pdf ? (
-        <Text style={[styles.message, { color: palette.muted }]}>
+        <Text style={[styles.message, { color: palette.onSurfaceVariant }]}>
           Pilih halaman di daftar halaman untuk melihat pratinjaunya.
         </Text>
       ) : null}
 
       {file && pdf && page.status === 'loading' ? (
-        <Text style={[styles.message, { color: palette.muted }]}>Memuat halaman {pdf.page}…</Text>
+        <Text style={[styles.message, { color: palette.onSurfaceVariant }]}>Memuat halaman {pdf.page}…</Text>
       ) : null}
       {file && pdf && page.status === 'error' ? (
-        <Text style={[styles.message, { color: palette.muted }]}>{page.message}</Text>
+        <Text style={[styles.message, { color: palette.onSurfaceVariant }]}>{page.message}</Text>
       ) : null}
       {file && pdf && page.status === 'ready' ? (
-        <View style={[styles.box, styles.whiteBox, { borderColor: palette.outline }]}>
+        <View style={[styles.box, styles.whiteBox, { borderColor: palette.outlineVariant }]}>
           <Image
             source={{ uri: page.uri }}
             accessibilityLabel={`Pratinjau halaman ${pdf.page} ${pdf.fileName}`}
@@ -165,9 +169,12 @@ export function Preview({
         </View>
       ) : null}
       {file && pdf?.deleted ? (
-        <Text style={[styles.caption, { color: palette.danger }]}>
-          Halaman ini ditandai dihapus dan tidak akan ikut hasil.
-        </Text>
+        <View style={styles.deletedRow}>
+          <Icon name="circle-alert" size={16} color={palette.error} />
+          <Text style={[styles.caption, { color: palette.onErrorContainer, flex: 1 }]}>
+            Halaman ini ditandai dihapus dan tidak akan ikut hasil.
+          </Text>
+        </View>
       ) : null}
     </View>
   );
@@ -202,7 +209,16 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     padding: 16,
     gap: 8,
-    minHeight: 240,
+  },
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  deletedRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 6,
   },
   header: {
     flexDirection: 'row',
@@ -211,13 +227,13 @@ const styles = StyleSheet.create({
     alignItems: 'baseline',
     gap: 8,
   },
-  title: { fontSize: 14, fontWeight: '600' },
-  caption: { fontSize: 12 },
-  message: { fontSize: 14, lineHeight: 20 },
+  title: { fontFamily: fontFamily.semibold, fontSize: 16, lineHeight: 22 },
+  caption: { fontFamily: fontFamily.mono, fontSize: 12, lineHeight: 16 },
+  message: { fontFamily: fontFamily.regular, fontSize: 14, lineHeight: 20 },
   box: {
-    height: 240,
+    height: 200,
     borderWidth: 1,
-    borderRadius: 8,
+    borderRadius: 12,
     padding: 8,
     alignItems: 'center',
     justifyContent: 'center',

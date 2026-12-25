@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   BackHandler,
   Image,
+  Modal,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -44,8 +45,10 @@ import {
   shareOutput,
 } from './services/output-store';
 import { REJECT_LABEL, type CachedEntry, type RejectedFile } from './services/file-registry';
-import type { Palette } from './theme';
+import { fontFamily, type Palette } from './theme';
+import { Icon } from './Icon';
 import { KIND_LABEL, acceptTextFor, type Tool } from './tools';
+import { DeviceBadge, ThemeToggle } from './components/Chrome';
 
 const ERROR_LABEL: Record<ErrorCode, string> = {
   UNSUPPORTED: 'Format ini belum didukung. Ganti file.',
@@ -83,13 +86,13 @@ function Chip({
       style={({ pressed }) => [
         styles.chip,
         {
-          backgroundColor: active ? palette.primary : palette.surface,
-          borderColor: active ? palette.primary : palette.outline,
+          backgroundColor: active ? palette.primaryContainer : palette.surfaceContainer,
+          borderColor: active ? palette.primaryContainer : palette.outlineVariant,
           opacity: pressed ? 0.85 : 1,
         },
       ]}
     >
-      <Text style={[styles.chipText, { color: active ? palette.onPrimary : palette.text }]}>
+      <Text style={[styles.chipText, { color: active ? palette.onPrimaryContainer : palette.onSurface }]}>
         {label}
       </Text>
     </Pressable>
@@ -113,17 +116,17 @@ function Field({
 }) {
   return (
     <View style={styles.field}>
-      <Text style={[styles.fieldLabel, { color: palette.muted }]}>{label}</Text>
+      <Text style={[styles.fieldLabel, { color: palette.onSurfaceVariant }]}>{label}</Text>
       <TextInput
         value={value}
         onChangeText={onChange}
         placeholder={placeholder}
-        placeholderTextColor={palette.muted}
+        placeholderTextColor={palette.onSurfaceVariant}
         keyboardType={keyboardType}
         accessibilityLabel={label}
         style={[
           styles.input,
-          { color: palette.text, borderColor: palette.outline, backgroundColor: palette.surface },
+          { color: palette.onSurface, borderColor: palette.outlineVariant, backgroundColor: palette.surfaceLowest },
         ]}
       />
     </View>
@@ -728,206 +731,531 @@ export function ToolScreen({
     );
   }, []);
 
+  const [sheetOpen, setSheetOpen] = useState(false);
+
   return (
-    <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-      <View style={styles.topRow}>
+    <View style={[styles.screen, { backgroundColor: palette.surface }]}>
+      <View style={[styles.topBar, { borderColor: palette.outlineVariant, backgroundColor: palette.surface }]}>
         <Pressable
           onPress={handleBack}
           accessibilityRole="button"
           accessibilityLabel="Kembali ke beranda"
           style={({ pressed }) => [
             styles.backButton,
-            { borderColor: palette.outline, opacity: pressed ? 0.75 : 1 },
+            { borderColor: palette.outlineVariant, backgroundColor: palette.surfaceLow, opacity: pressed ? 0.75 : 1 },
           ]}
         >
-          <Text style={[styles.backText, { color: palette.text }]}>← Kembali</Text>
+          <Icon name="arrow-left" size={16} color={palette.onSurface} />
+          <Text style={[styles.backText, { color: palette.onSurface }]}>Kembali</Text>
         </Pressable>
-        <Text style={[styles.badge, { color: palette.success, borderColor: palette.success }]}>
-          Diproses di perangkat
-        </Text>
+        <View style={styles.topRight}>
+          <DeviceBadge />
+          <ThemeToggle />
+        </View>
       </View>
 
-      <Text style={[styles.title, { color: palette.text }]} accessibilityRole="header">
-        {tool.label}
-      </Text>
-      <Text style={[styles.tagline, { color: palette.muted }]}>{tool.hint}</Text>
-
-      <View
-        style={[
-          styles.pickerBox,
-          { backgroundColor: palette.surface, borderColor: palette.outline },
-        ]}
-      >
-        <Text style={[styles.cardBody, { color: palette.muted }]}>
-          {acceptTextFor(tool.accepts, tool.multiple)}
-        </Text>
-        <Pressable
-          onPress={handlePick}
-          disabled={busy}
-          accessibilityRole="button"
-          accessibilityLabel={`Pilih file untuk ${tool.label}`}
-          style={({ pressed }) => [
-            styles.primaryButton,
-            {
-              backgroundColor: palette.primary,
-              opacity: busy ? 0.6 : pressed ? 0.88 : 1,
-            },
-          ]}
-        >
-          <Text style={[styles.primaryButtonText, { color: palette.onPrimary }]}>
-            {busy ? 'Bekerja…' : files.length > 0 && tool.multiple ? 'Tambah file' : 'Pilih file'}
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <View style={styles.titleBlock}>
+          <Text style={[styles.title, { color: palette.onSurface }]} accessibilityRole="header">
+            {tool.label}
           </Text>
-        </Pressable>
-      </View>
-
-      {message ? (
-        <View
-          accessibilityLiveRegion="polite"
-          style={[
-            styles.notice,
-            { backgroundColor: palette.surface, borderColor: palette.outline },
-          ]}
-        >
-          <Text style={[styles.noticeText, { color: palette.muted }]}>{message}</Text>
+          <Text style={[styles.tagline, { color: palette.onSurfaceVariant }]}>{tool.hint}</Text>
         </View>
-      ) : null}
 
-      {rejected.length > 0 ? (
         <View
-          accessibilityLiveRegion="polite"
           style={[
-            styles.notice,
-            { backgroundColor: palette.surface, borderColor: palette.danger },
+            styles.pickerBox,
+            { backgroundColor: palette.surfaceLow, borderColor: palette.outlineVariant },
           ]}
         >
-          <Text style={[styles.noticeTitle, { color: palette.danger }]}>Sebagian file ditolak</Text>
-          {rejected.map((item, idx) => (
-            <Text key={`${item.name}-${idx}`} style={[styles.noticeText, { color: palette.text }]}>
-              {item.name}: {REJECT_LABEL[item.reason]}
+          <View style={styles.pickerRow}>
+            <View style={[styles.pickerIcon, { backgroundColor: palette.surfaceContainer }]}>
+              <Icon name="cloud-upload" size={20} color={palette.primary} />
+            </View>
+            <Text style={[styles.cardBody, { color: palette.onSurfaceVariant, flex: 1 }]}>
+              {acceptTextFor(tool.accepts, tool.multiple)}
             </Text>
-          ))}
-        </View>
-      ) : null}
-
-      <View style={styles.listHeader}>
-        <Text style={[styles.section, { color: palette.text, marginTop: 0 }]}>
-          File dipilih ({files.length})
-        </Text>
-        {files.length > 0 ? (
+          </View>
           <Pressable
-            onPress={handleVerify}
+            onPress={handlePick}
+            disabled={busy}
             accessibilityRole="button"
-            accessibilityLabel="Periksa ketersediaan file di cache"
-            style={styles.textButton}
+            accessibilityLabel={`Pilih file untuk ${tool.label}`}
+            style={({ pressed }) => [
+              styles.primaryButton,
+              {
+                backgroundColor: palette.primaryContainer,
+                opacity: busy ? 0.6 : pressed ? 0.88 : 1,
+              },
+            ]}
           >
-            <Text style={[styles.textButtonLabel, { color: palette.primary }]}>Cek file</Text>
+            <Icon name="folder-open" size={16} color={palette.onPrimaryContainer} />
+            <Text style={[styles.primaryButtonText, { color: palette.onPrimaryContainer }]}>
+              {busy ? 'Bekerja…' : files.length > 0 && tool.multiple ? 'Tambah file' : 'Pilih file'}
+            </Text>
           </Pressable>
-        ) : null}
-      </View>
+        </View>
 
-      {files.length === 0 ? (
-        <Text style={[styles.emptyText, { color: palette.muted }]}>
-          Belum ada file. File disimpan sementara di cache aplikasi tanpa menimpa file asli.
-        </Text>
-      ) : (
-        <View style={styles.fileList}>
-          {files.map((file, index) => (
+        {message ? (
+          <View
+            accessibilityLiveRegion="polite"
+            style={[
+              styles.notice,
+              { backgroundColor: palette.surfaceLow, borderColor: palette.outlineVariant },
+            ]}
+          >
+            <Icon name="info" size={18} color={palette.primary} />
+            <Text style={[styles.noticeText, { color: palette.onSurface, flex: 1 }]}>{message}</Text>
+          </View>
+        ) : null}
+
+        {rejected.length > 0 ? (
+          <View
+            accessibilityLiveRegion="polite"
+            style={[
+              styles.notice,
+              { backgroundColor: palette.errorContainer, borderColor: palette.error },
+            ]}
+          >
+            <Icon name="circle-alert" size={18} color={palette.error} />
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.noticeTitle, { color: palette.onErrorContainer }]}>
+                Sebagian file ditolak
+              </Text>
+              {rejected.map((item, idx) => (
+                <Text key={`${item.name}-${idx}`} style={[styles.noticeText, { color: palette.onErrorContainer }]}>
+                  {item.name}: {REJECT_LABEL[item.reason]}
+                </Text>
+              ))}
+            </View>
+          </View>
+        ) : null}
+
+        <View style={styles.listHeader}>
+          <Text style={[styles.section, { color: palette.onSurface, marginTop: 0 }]}>
+            File dipilih ({files.length})
+          </Text>
+          {files.length > 0 ? (
             <Pressable
-              key={file.id}
-              onPress={() => setSelectedId(file.id)}
+              onPress={handleVerify}
               accessibilityRole="button"
-              accessibilityState={{ selected: selectedFile?.id === file.id }}
-              accessibilityLabel={`Pilih ${file.name} untuk pratinjau`}
-              style={[
-                styles.fileRow,
+              accessibilityLabel="Periksa ketersediaan file di cache"
+              style={styles.textButton}
+            >
+              <Text style={[styles.textButtonLabel, { color: palette.primary }]}>Cek file</Text>
+            </Pressable>
+          ) : null}
+        </View>
+
+        {files.length === 0 ? (
+          <Text style={[styles.emptyText, { color: palette.onSurfaceVariant }]}>
+            Belum ada file. File disimpan sementara di cache aplikasi tanpa menimpa file asli.
+          </Text>
+        ) : (
+          <View style={styles.fileList}>
+            {files.map((file, index) => (
+              <Pressable
+                key={file.id}
+                onPress={() => setSelectedId(file.id)}
+                accessibilityRole="button"
+                accessibilityState={{ selected: selectedFile?.id === file.id }}
+                accessibilityLabel={`Pilih ${file.name} untuk pratinjau`}
+                style={[
+                  styles.fileRow,
+                  {
+                    backgroundColor:
+                      selectedFile?.id === file.id ? palette.surfaceContainer : palette.surfaceLow,
+                    borderColor:
+                      selectedFile?.id === file.id ? palette.primary : palette.outlineVariant,
+                  },
+                ]}
+              >
+                <View style={styles.fileTop}>
+                  <Text style={[styles.fileIndex, { color: palette.onSurfaceVariant }]}>
+                    {index + 1}
+                  </Text>
+                  <FileThumb
+                    uri={mobileRegistry.getEntry(file.id)?.cacheUri ?? null}
+                    kind={file.kind}
+                    palette={palette}
+                  />
+                  <View style={styles.fileMeta}>
+                    <Text style={[styles.fileName, { color: palette.onSurface }]} numberOfLines={2}>
+                      {file.name}
+                    </Text>
+                    <Text style={[styles.monoText, { color: palette.onSurfaceVariant }]}>
+                      {KIND_LABEL[file.kind]} · {formatBytes(file.sizeBytes)}
+                      {file.pageCount !== undefined ? ` · ${file.pageCount} halaman` : ''}
+                      {tool.id === 'image-to-pdf' && rotations[file.id]
+                        ? ` · Diputar ${rotations[file.id]}°`
+                        : ''}
+                    </Text>
+                  </View>
+                </View>
+                <View style={styles.fileActions}>
+                  {tool.id === 'image-to-pdf' ? (
+                    <Pressable
+                      onPress={() => handleRotateFile(file.id)}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Putar ${file.name} 90 derajat`}
+                      style={({ pressed }) => [
+                        styles.iconButton,
+                        { borderColor: palette.outlineVariant, backgroundColor: palette.surfaceContainer, opacity: pressed ? 0.7 : 1 },
+                      ]}
+                    >
+                      <Icon name="rotate-cw" size={14} color={palette.onSurface} />
+                      <Text style={[styles.iconButtonText, { color: palette.onSurface }]}>90°</Text>
+                    </Pressable>
+                  ) : null}
+                  {reorderable ? (
+                    <>
+                      <Pressable
+                        onPress={() => handleMoveFile(file.id, -1)}
+                        disabled={index === 0}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Naikkan ${file.name}`}
+                        style={({ pressed }) => [
+                          styles.iconOnly,
+                          {
+                            borderColor: palette.outlineVariant,
+                            backgroundColor: palette.surfaceContainer,
+                            opacity: index === 0 ? 0.4 : pressed ? 0.7 : 1,
+                          },
+                        ]}
+                      >
+                        <Icon name="arrow-up" size={16} color={palette.onSurface} />
+                      </Pressable>
+                      <Pressable
+                        onPress={() => handleMoveFile(file.id, 1)}
+                        disabled={index === files.length - 1}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Turunkan ${file.name}`}
+                        style={({ pressed }) => [
+                          styles.iconOnly,
+                          {
+                            borderColor: palette.outlineVariant,
+                            backgroundColor: palette.surfaceContainer,
+                            opacity: index === files.length - 1 ? 0.4 : pressed ? 0.7 : 1,
+                          },
+                        ]}
+                      >
+                        <Icon name="arrow-down" size={16} color={palette.onSurface} />
+                      </Pressable>
+                    </>
+                  ) : null}
+                  <Pressable
+                    onPress={() => handleRemove(file.id)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Hapus ${file.name} dari daftar`}
+                    style={({ pressed }) => [
+                      styles.removeButton,
+                      { borderColor: palette.error, backgroundColor: palette.errorContainer, opacity: pressed ? 0.7 : 1 },
+                    ]}
+                  >
+                    <Icon name="trash-2" size={14} color={palette.error} />
+                    <Text style={[styles.removeText, { color: palette.onErrorContainer }]}>Hapus</Text>
+                  </Pressable>
+                </View>
+              </Pressable>
+            ))}
+          </View>
+        )}
+
+        {files.length > 0 ? (
+          <Preview
+            file={selectedFile}
+            fileUri={selectedFileUri}
+            pdfPage={
+              selectedEntry
+                ? {
+                    fileId: selectedEntry.fileId,
+                    page: selectedEntry.page,
+                    rotation: selectedEntry.rotation,
+                    deleted: selectedEntry.deleted,
+                    fileName: selectedEntry.fileName,
+                  }
+                : null
+            }
+            pdfUri={selectedPdfUri}
+            rotation={
+              selectedFile
+                ? selectedEntry?.rotation ?? (rotations[selectedFile.id] ?? 0)
+                : 0
+            }
+            thumbsDir={`${cacheRoot()}/thumbs`}
+            palette={palette}
+          />
+        ) : null}
+
+        {files.length > 0 && usesPageGrid && pageEntries.length > 0 ? (
+          <View style={styles.options}>
+            <Text style={[styles.section, { color: palette.onSurface, marginTop: 0 }]}>
+              Halaman ({pageEntries.length})
+            </Text>
+            <PageGrid
+              entries={pageEntries}
+              palette={palette}
+              thumbs={Object.fromEntries(
+                pageEntries.map((entry) => [pageKey(entry), thumbs[entry.page] ?? '']),
+              )}
+              selectedKey={selectedPageKey}
+              onSelect={setSelectedPageKey}
+              onChange={setPageEntries}
+              allowReorder={tool.id !== 'split' && tool.id !== 'rotate-delete' && tool.id !== 'pdf-to-image'}
+              allowDelete={tool.id === 'merge' || tool.id === 'rotate-delete' || tool.id === 'pdf-to-image'}
+            />
+          </View>
+        ) : null}
+
+        {outputs.length > 0 ? (
+          <View style={[styles.resultBox, { borderColor: palette.outlineVariant, backgroundColor: palette.surfaceLow }]}>
+            <Text style={[styles.section, { color: palette.onSurface, marginTop: 0 }]}>Hasil</Text>
+            <Text style={[styles.cardBody, { color: palette.onSurfaceVariant }]}>
+              Siap disimpan di cache aplikasi.
+            </Text>
+            {outputs.map((output, idx) => {
+              const saved = output.fileUri ? savedUris[output.fileUri] : undefined;
+              return (
+                <View
+                  key={`${output.name}-${idx}`}
+                  style={[
+                    styles.fileRow,
+                    { backgroundColor: palette.surfaceContainer, borderColor: palette.outlineVariant },
+                  ]}
+                >
+                  <View style={styles.fileMeta}>
+                    <Text style={[styles.fileName, { color: palette.onSurface }]} numberOfLines={2}>
+                      {output.name}
+                    </Text>
+                    <Text style={[styles.monoText, { color: palette.onSurfaceVariant }]}>
+                      {formatBytes(output.sizeBytes)} · {output.uri ? 'tersedia' : 'gagal ditulis'}
+                      {saved ? ' · tersimpan' : ''}
+                    </Text>
+                  </View>
+                </View>
+              );
+            })}
+
+            {sizeLine ? (
+              <Text style={[styles.monoText, { color: palette.onSurfaceVariant }]}>{sizeLine}</Text>
+            ) : null}
+
+            <View style={styles.chipRow}>
+              <Pressable
+                onPress={() => void handlePickFolder()}
+                accessibilityRole="button"
+                accessibilityLabel="Pilih folder tujuan simpan"
+                style={({ pressed }) => [
+                  styles.secondaryButton,
+                  {
+                    borderColor: palette.outlineVariant,
+                    backgroundColor: palette.surfaceContainer,
+                    opacity: pressed ? 0.75 : 1,
+                  },
+                ]}
+              >
+                <Text style={[styles.secondaryButtonText, { color: palette.onSurface }]}>
+                  {saveDir ? 'Ganti folder' : 'Pilih folder'}
+                </Text>
+              </Pressable>
+              <Pressable
+                onPress={() => void handleSaveAll()}
+                disabled={!saveDir || saveBusy}
+                accessibilityRole="button"
+                accessibilityLabel="Simpan semua hasil ke folder tujuan"
+                style={({ pressed }) => [
+                  styles.primaryButton,
+                  {
+                    flex: 1,
+                    backgroundColor: palette.primaryContainer,
+                    opacity: !saveDir || saveBusy ? 0.5 : pressed ? 0.88 : 1,
+                  },
+                ]}
+              >
+                <Text style={[styles.primaryButtonText, { color: palette.onPrimaryContainer }]}>
+                  {saveBusy ? 'Menyimpan…' : outputs.length > 1 ? 'Simpan semua' : 'Simpan'}
+                </Text>
+              </Pressable>
+            </View>
+
+            {outputs.map((output, idx) => (
+              <Pressable
+                key={`share-${output.name}-${idx}`}
+                onPress={() => void handleShare(output)}
+                accessibilityRole="button"
+                accessibilityLabel={`Bagikan ${output.name}`}
+                style={({ pressed }) => [
+                  styles.secondaryButton,
+                  {
+                    borderColor: palette.outlineVariant,
+                    backgroundColor: palette.surfaceContainer,
+                    opacity: pressed ? 0.75 : 1,
+                  },
+                ]}
+              >
+                <Text style={[styles.secondaryButtonText, { color: palette.onSurface }]}>
+                  Bagikan {output.name}
+                </Text>
+              </Pressable>
+            ))}
+
+            <Text style={[styles.cardBody, { color: palette.onSurfaceVariant }]}>
+              {saveMessage ??
+                'Cache aplikasi bisa dibersihkan sistem. Simpan ke folder agar file tetap ada. Aplikasi penerima Bagikan dapat mengirim file lewat internet.'}
+            </Text>
+          </View>
+        ) : null}
+
+        {failures.length > 0 ? (
+          <View
+            accessibilityLiveRegion="polite"
+            style={[
+              styles.notice,
+              { backgroundColor: palette.errorContainer, borderColor: palette.error },
+            ]}
+          >
+            <Icon name="circle-alert" size={18} color={palette.error} />
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.noticeTitle, { color: palette.onErrorContainer }]}>Sebagian gagal</Text>
+              {failures.map((failure, idx) => (
+                <Text key={`${failure.name}-${idx}`} style={[styles.noticeText, { color: palette.onErrorContainer }]}>
+                  {failure.name}: {ERROR_LABEL[failure.code]}
+                </Text>
+              ))}
+              {isImageBatch && failures.some((failure) => failure.fileId) ? (
+                <Pressable
+                  onPress={handleRetryFailed}
+                  disabled={busy}
+                  accessibilityRole="button"
+                  accessibilityLabel="Ulangi hanya item yang gagal"
+                  style={({ pressed }) => [
+                    styles.secondaryButton,
+                    {
+                      borderColor: palette.outlineVariant,
+                      backgroundColor: palette.surfaceContainer,
+                      opacity: busy ? 0.5 : pressed ? 0.75 : 1,
+                      marginTop: 8,
+                    },
+                  ]}
+                >
+                  <Text style={[styles.secondaryButtonText, { color: palette.onSurface }]}>
+                    Ulangi yang gagal
+                  </Text>
+                </Pressable>
+              ) : null}
+            </View>
+          </View>
+        ) : null}
+      </ScrollView>
+
+      {files.length > 0 ? (
+        <View
+          style={[
+            styles.bottomBar,
+            { backgroundColor: palette.surfaceLow, borderColor: palette.outlineVariant },
+          ]}
+        >
+          {busy ? (
+            <View style={styles.bottomBusy}>
+              <Text style={[styles.bottomBusyText, { color: palette.onSurfaceVariant }]} numberOfLines={2}>
+                {progress ?? 'Memproses…'}
+              </Text>
+              {isImageBatch ? (
+                <Pressable
+                  onPress={handleCancel}
+                  accessibilityRole="button"
+                  accessibilityLabel="Batalkan proses"
+                  style={({ pressed }) => [
+                    styles.secondaryButton,
+                    {
+                      borderColor: palette.outlineVariant,
+                      backgroundColor: palette.surfaceContainer,
+                      opacity: pressed ? 0.75 : 1,
+                    },
+                  ]}
+                >
+                  <Text style={[styles.secondaryButtonText, { color: palette.error }]}>Batal</Text>
+                </Pressable>
+              ) : null}
+            </View>
+          ) : null}
+
+          <View style={styles.bottomRow}>
+            <Pressable
+              onPress={() => setSheetOpen(true)}
+              accessibilityRole="button"
+              accessibilityLabel="Buka opsi"
+              style={({ pressed }) => [
+                styles.optionsButton,
                 {
-                  backgroundColor: palette.surface,
-                  borderColor:
-                    selectedFile?.id === file.id ? palette.focus : palette.outline,
+                  backgroundColor: palette.surfaceContainer,
+                  borderColor: palette.outlineVariant,
+                  opacity: pressed ? 0.8 : 1,
                 },
               ]}
             >
-              <View style={styles.fileMeta}>
-                <Text style={[styles.fileName, { color: palette.text }]} numberOfLines={2}>
-                  {file.name}
-                </Text>
-                <Text style={[styles.cardBody, { color: palette.muted }]}>
-                  {KIND_LABEL[file.kind]} · {formatBytes(file.sizeBytes)}
-                  {file.pageCount !== undefined ? ` · ${file.pageCount} halaman` : ''}
-                  {tool.id === 'image-to-pdf' && rotations[file.id]
-                    ? ` · Diputar ${rotations[file.id]}°`
-                    : ''}
-                </Text>
-              </View>
-              <View style={styles.fileActions}>
-                {tool.id === 'image-to-pdf' ? (
-                  <Pressable
-                    onPress={() => handleRotateFile(file.id)}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Putar ${file.name} 90 derajat`}
-                    style={({ pressed }) => [
-                      styles.iconButton,
-                      { borderColor: palette.outline, opacity: pressed ? 0.7 : 1 },
-                    ]}
-                  >
-                    <Text style={[styles.removeText, { color: palette.text }]}>⟳ 90°</Text>
-                  </Pressable>
-                ) : null}
-                {reorderable ? (
-                  <>
-                    <Pressable
-                      onPress={() => handleMoveFile(file.id, -1)}
-                      disabled={index === 0}
-                      accessibilityRole="button"
-                      accessibilityLabel={`Naikkan ${file.name}`}
-                      style={({ pressed }) => [
-                        styles.iconButton,
-                        {
-                          borderColor: palette.outline,
-                          opacity: index === 0 ? 0.4 : pressed ? 0.7 : 1,
-                        },
-                      ]}
-                    >
-                      <Text style={[styles.removeText, { color: palette.text }]}>↑</Text>
-                    </Pressable>
-                    <Pressable
-                      onPress={() => handleMoveFile(file.id, 1)}
-                      disabled={index === files.length - 1}
-                      accessibilityRole="button"
-                      accessibilityLabel={`Turunkan ${file.name}`}
-                      style={({ pressed }) => [
-                        styles.iconButton,
-                        {
-                          borderColor: palette.outline,
-                          opacity: index === files.length - 1 ? 0.4 : pressed ? 0.7 : 1,
-                        },
-                      ]}
-                    >
-                      <Text style={[styles.removeText, { color: palette.text }]}>↓</Text>
-                    </Pressable>
-                  </>
-                ) : null}
-                <Pressable
-                  onPress={() => handleRemove(file.id)}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Hapus ${file.name} dari daftar`}
-                  style={({ pressed }) => [
-                    styles.removeButton,
-                    { borderColor: palette.outline, opacity: pressed ? 0.7 : 1 },
-                  ]}
-                >
-                  <Text style={[styles.removeText, { color: palette.danger }]}>Hapus</Text>
-                </Pressable>
-              </View>
+              <Icon name="sliders-horizontal" size={16} color={palette.onSurface} />
+              <Text style={[styles.optionsButtonText, { color: palette.onSurface }]}>Opsi</Text>
             </Pressable>
-          ))}
+            <Pressable
+              onPress={handleRun}
+              disabled={!canRun}
+              accessibilityRole="button"
+              accessibilityLabel={tool.actionLabel}
+              style={({ pressed }) => [
+                styles.actionButton,
+                {
+                  backgroundColor: palette.primaryContainer,
+                  opacity: !canRun ? 0.5 : pressed ? 0.88 : 1,
+                },
+              ]}
+            >
+              <Icon name="arrow-left-right" size={16} color={palette.onPrimaryContainer} />
+              <Text style={[styles.actionButtonText, { color: palette.onPrimaryContainer }]} numberOfLines={1}>
+                {busy ? (progress ?? 'Memproses…') : tool.actionLabel}
+              </Text>
+            </Pressable>
+          </View>
         </View>
-      )}
+      ) : null}
 
-      {files.length > 0 ? (
-        <View style={styles.options}>
-          <Text style={[styles.section, { color: palette.text, marginTop: 0 }]}>Opsi</Text>
-
+      <Modal
+        visible={sheetOpen}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setSheetOpen(false)}
+      >
+        <View style={styles.sheetBackdropWrap}>
+          <Pressable
+            style={[styles.sheetBackdrop, { backgroundColor: 'rgba(7,11,20,0.6)' }]}
+            onPress={() => setSheetOpen(false)}
+            accessibilityLabel="Tutup opsi"
+          />
+          <View
+            style={[
+              styles.sheet,
+              { backgroundColor: palette.surfaceLow, borderColor: palette.outlineVariant },
+            ]}
+          >
+            <View style={styles.sheetHeader}>
+              <Text style={[styles.sheetTitle, { color: palette.onSurface }]}>Opsi</Text>
+              <Pressable
+                onPress={() => setSheetOpen(false)}
+                accessibilityRole="button"
+                accessibilityLabel="Tutup opsi"
+                style={({ pressed }) => [
+                  styles.sheetClose,
+                  { backgroundColor: palette.surfaceContainer, opacity: pressed ? 0.75 : 1 },
+                ]}
+              >
+                <Icon name="chevron-down" size={20} color={palette.onSurface} />
+              </Pressable>
+            </View>
+            <ScrollView
+              contentContainerStyle={styles.sheetContent}
+              keyboardShouldPersistTaps="handled"
+            >
+              <View style={styles.options}>
           {isImageBatch && files.length > 1 ? (
             <View style={styles.chipRow}>
               <Chip
@@ -1121,293 +1449,168 @@ export function ToolScreen({
               Gabung PDF membutuhkan minimal dua file.
             </Text>
           ) : null}
-        </View>
-      ) : null}
-
-      {files.length > 0 ? (
-        <Preview
-          file={selectedFile}
-          fileUri={selectedFileUri}
-          pdfPage={
-            selectedEntry
-              ? {
-                  fileId: selectedEntry.fileId,
-                  page: selectedEntry.page,
-                  rotation: selectedEntry.rotation,
-                  deleted: selectedEntry.deleted,
-                  fileName: selectedEntry.fileName,
-                }
-              : null
-          }
-          pdfUri={selectedPdfUri}
-          rotation={
-            selectedFile
-              ? selectedEntry?.rotation ?? (rotations[selectedFile.id] ?? 0)
-              : 0
-          }
-          thumbsDir={`${cacheRoot()}/thumbs`}
-          palette={palette}
-        />
-      ) : null}
-
-      {files.length > 0 && usesPageGrid && pageEntries.length > 0 ? (
-        <View style={styles.options}>
-          <Text style={[styles.section, { color: palette.text, marginTop: 0 }]}>
-            Halaman ({pageEntries.length})
-          </Text>
-          <PageGrid
-            entries={pageEntries}
-            palette={palette}
-            thumbs={Object.fromEntries(
-              pageEntries.map((entry) => [pageKey(entry), thumbs[entry.page] ?? '']),
-            )}
-            selectedKey={selectedPageKey}
-            onSelect={setSelectedPageKey}
-            onChange={setPageEntries}
-            allowReorder={tool.id !== 'split' && tool.id !== 'rotate-delete' && tool.id !== 'pdf-to-image'}
-            allowDelete={tool.id === 'merge' || tool.id === 'rotate-delete' || tool.id === 'pdf-to-image'}
-          />
-        </View>
-      ) : null}
-
-      {files.length > 0 ? (
-        <Pressable
-          onPress={handleRun}
-          disabled={!canRun}
-          accessibilityRole="button"
-          accessibilityLabel={tool.actionLabel}
-          style={({ pressed }) => [
-            styles.actionButton,
-            {
-              backgroundColor: palette.primary,
-              opacity: !canRun ? 0.5 : pressed ? 0.88 : 1,
-            },
-          ]}
-        >
-          <Text style={[styles.actionButtonText, { color: palette.onPrimary }]}>
-            {busy ? (progress ?? 'Memproses…') : tool.actionLabel}
-          </Text>
-        </Pressable>
-      ) : null}
-
-      {busy && isImageBatch ? (
-        <Pressable
-          onPress={handleCancel}
-          accessibilityRole="button"
-          accessibilityLabel="Batalkan proses"
-          style={({ pressed }) => [
-            styles.secondaryButton,
-            { borderColor: palette.outline, opacity: pressed ? 0.75 : 1 },
-          ]}
-        >
-          <Text style={[styles.secondaryButtonText, { color: palette.danger }]}>Batal</Text>
-        </Pressable>
-      ) : null}
-
-      {outputs.length > 0 ? (
-        <View style={styles.resultBox}>
-          <Text style={[styles.section, { color: palette.text }]}>Hasil</Text>
-          <Text style={[styles.cardBody, { color: palette.muted }]}>
-            Siap disimpan di cache aplikasi.
-          </Text>
-          {outputs.map((output, idx) => {
-            const saved = output.fileUri ? savedUris[output.fileUri] : undefined;
-            return (
-              <View
-                key={`${output.name}-${idx}`}
-                style={[
-                  styles.fileRow,
-                  { backgroundColor: palette.surface, borderColor: palette.outline },
-                ]}
-              >
-                <View style={styles.fileMeta}>
-                  <Text style={[styles.fileName, { color: palette.text }]} numberOfLines={2}>
-                    {output.name}
-                  </Text>
-                  <Text style={[styles.cardBody, { color: palette.muted }]}>
-                    {formatBytes(output.sizeBytes)} · {output.uri ? 'tersedia' : 'gagal ditulis'}
-                    {saved ? ' · tersimpan' : ''}
-                  </Text>
-                </View>
               </View>
-            );
-          })}
-
-          {sizeLine ? (
-            <Text style={[styles.cardBody, { color: palette.muted }]}>{sizeLine}</Text>
-          ) : null}
-
-          <View style={styles.chipRow}>
-            <Pressable
-              onPress={() => void handlePickFolder()}
-              accessibilityRole="button"
-              accessibilityLabel="Pilih folder tujuan simpan"
-              style={({ pressed }) => [
-                styles.secondaryButton,
-                { borderColor: palette.outline, opacity: pressed ? 0.75 : 1 },
-              ]}
-            >
-              <Text style={[styles.secondaryButtonText, { color: palette.text }]}>
-                {saveDir ? 'Ganti folder' : 'Pilih folder'}
-              </Text>
-            </Pressable>
-            <Pressable
-              onPress={() => void handleSaveAll()}
-              disabled={!saveDir || saveBusy}
-              accessibilityRole="button"
-              accessibilityLabel="Simpan semua hasil ke folder tujuan"
-              style={({ pressed }) => [
-                styles.primaryButton,
-                {
-                  flex: 1,
-                  backgroundColor: palette.primary,
-                  opacity: !saveDir || saveBusy ? 0.5 : pressed ? 0.88 : 1,
-                },
-              ]}
-            >
-              <Text style={[styles.primaryButtonText, { color: palette.onPrimary }]}>
-                {saveBusy ? 'Menyimpan…' : outputs.length > 1 ? 'Simpan semua' : 'Simpan'}
-              </Text>
-            </Pressable>
+            </ScrollView>
           </View>
-
-          {outputs.map((output, idx) => (
-            <Pressable
-              key={`share-${output.name}-${idx}`}
-              onPress={() => void handleShare(output)}
-              accessibilityRole="button"
-              accessibilityLabel={`Bagikan ${output.name}`}
-              style={({ pressed }) => [
-                styles.secondaryButton,
-                { borderColor: palette.outline, opacity: pressed ? 0.75 : 1 },
-              ]}
-            >
-              <Text style={[styles.secondaryButtonText, { color: palette.text }]}>
-                Bagikan {output.name}
-              </Text>
-            </Pressable>
-          ))}
-
-          <Text style={[styles.cardBody, { color: palette.muted }]}>
-            {saveMessage ??
-              'Cache aplikasi bisa dibersihkan sistem. Simpan ke folder agar file tetap ada. Aplikasi penerima Bagikan dapat mengirim file lewat internet.'}
-          </Text>
         </View>
-      ) : null}
+      </Modal>
+    </View>
+  );
+}
 
-      {failures.length > 0 ? (
-        <View
-          accessibilityLiveRegion="polite"
-          style={[
-            styles.notice,
-            { backgroundColor: palette.surface, borderColor: palette.danger },
-          ]}
-        >
-          <Text style={[styles.noticeTitle, { color: palette.danger }]}>Sebagian gagal</Text>
-          {failures.map((failure, idx) => (
-            <Text key={`${failure.name}-${idx}`} style={[styles.noticeText, { color: palette.text }]}>
-              {failure.name}: {ERROR_LABEL[failure.code]}
-            </Text>
-          ))}
-          {isImageBatch && failures.some((failure) => failure.fileId) ? (
-            <Pressable
-              onPress={handleRetryFailed}
-              disabled={busy}
-              accessibilityRole="button"
-              accessibilityLabel="Ulangi hanya item yang gagal"
-              style={({ pressed }) => [
-                styles.secondaryButton,
-                { borderColor: palette.outline, opacity: busy ? 0.5 : pressed ? 0.75 : 1 },
-              ]}
-            >
-              <Text style={[styles.secondaryButtonText, { color: palette.text }]}>Ulangi yang gagal</Text>
-            </Pressable>
-          ) : null}
-        </View>
-      ) : null}
-    </ScrollView>
+function FileThumb({
+  uri,
+  kind,
+  palette,
+}: {
+  uri: string | null;
+  kind: 'png' | 'jpeg' | 'webp' | 'pdf';
+  palette: Palette;
+}) {
+  const showImage = kind !== 'pdf' && uri !== null;
+  return (
+    <View
+      style={[
+        styles.thumb,
+        { backgroundColor: palette.surfaceContainer, borderColor: palette.outlineVariant },
+      ]}
+    >
+      {showImage ? (
+        <Image
+          source={{ uri }}
+          accessibilityIgnoresInvertColors
+          resizeMode="cover"
+          style={styles.thumbImage}
+        />
+      ) : (
+        <Icon
+          name={kind === 'pdf' ? 'file-text' : 'image'}
+          size={20}
+          color={kind === 'pdf' ? palette.onSurfaceVariant : palette.primary}
+        />
+      )}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  content: {
-    padding: 16,
-    paddingTop: 48,
-    paddingBottom: 48,
-    gap: 12,
+  screen: {
+    flex: 1,
   },
-  topRow: {
+  topBar: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 8,
+    paddingHorizontal: 16,
+    paddingTop: 44,
+    paddingBottom: 8,
+    borderBottomWidth: 1,
+  },
+  topRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  content: {
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    paddingBottom: 24,
+    gap: 12,
+  },
+  titleBlock: {
+    gap: 2,
   },
   title: {
-    fontSize: 28,
-    lineHeight: 34,
-    fontWeight: '600',
-  },
-  badge: {
-    fontSize: 13,
-    lineHeight: 18,
-    borderWidth: 1,
-    borderRadius: 999,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
+    fontFamily: fontFamily.bold,
+    fontSize: 24,
+    lineHeight: 32,
+    letterSpacing: -0.25,
   },
   tagline: {
-    fontSize: 16,
-    lineHeight: 24,
-  },
-  section: {
-    fontSize: 20,
-    lineHeight: 26,
-    fontWeight: '600',
-    marginTop: 12,
-  },
-  cardBody: {
+    fontFamily: fontFamily.regular,
     fontSize: 14,
     lineHeight: 20,
   },
+  section: {
+    fontFamily: fontFamily.semibold,
+    fontSize: 20,
+    lineHeight: 28,
+    letterSpacing: -0.15,
+    marginTop: 8,
+  },
+  cardBody: {
+    fontFamily: fontFamily.regular,
+    fontSize: 14,
+    lineHeight: 20,
+  },
+  monoText: {
+    fontFamily: fontFamily.mono,
+    fontSize: 12,
+    lineHeight: 16,
+  },
   backButton: {
     minHeight: 44,
+    flexDirection: 'row',
+    gap: 6,
+    alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 12,
     borderWidth: 1,
-    borderRadius: 10,
+    borderRadius: 12,
   },
   backText: {
-    fontSize: 15,
-    fontWeight: '600',
+    fontFamily: fontFamily.semibold,
+    fontSize: 14,
+    lineHeight: 20,
   },
   pickerBox: {
-    borderWidth: 1,
+    borderWidth: 2,
+    borderStyle: 'dashed',
     borderRadius: 16,
     padding: 16,
     gap: 12,
   },
-  primaryButton: {
-    minHeight: 48,
+  pickerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  pickerIcon: {
+    width: 40,
+    height: 40,
     borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  primaryButton: {
+    minHeight: 44,
+    borderRadius: 12,
+    flexDirection: 'row',
+    gap: 8,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 16,
   },
   primaryButtonText: {
-    fontSize: 16,
-    fontWeight: '600',
+    fontFamily: fontFamily.semibold,
+    fontSize: 14,
+    lineHeight: 20,
   },
   notice: {
+    flexDirection: 'row',
+    gap: 8,
     borderWidth: 1,
     borderRadius: 12,
     padding: 12,
-    gap: 4,
   },
   noticeTitle: {
+    fontFamily: fontFamily.semibold,
     fontSize: 14,
-    fontWeight: '600',
+    lineHeight: 20,
   },
   noticeText: {
+    fontFamily: fontFamily.regular,
     fontSize: 14,
     lineHeight: 20,
   },
@@ -1415,7 +1618,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginTop: 8,
+    marginTop: 4,
   },
   textButton: {
     minHeight: 44,
@@ -1423,63 +1626,106 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
   },
   textButtonLabel: {
+    fontFamily: fontFamily.semibold,
     fontSize: 14,
-    fontWeight: '600',
+    lineHeight: 20,
   },
   emptyText: {
+    fontFamily: fontFamily.regular,
     fontSize: 14,
     lineHeight: 20,
   },
   fileList: {
-    gap: 10,
+    gap: 8,
   },
   fileRow: {
     borderWidth: 1,
     borderRadius: 12,
-    padding: 12,
+    padding: 8,
+    gap: 8,
+  },
+  fileTop: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 12,
+    gap: 8,
+  },
+  fileIndex: {
+    fontFamily: fontFamily.mono,
+    fontSize: 12,
+    lineHeight: 16,
+    width: 18,
+    textAlign: 'center',
+  },
+  thumb: {
+    width: 44,
+    height: 44,
+    borderRadius: 8,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  thumbImage: {
+    width: '100%',
+    height: '100%',
   },
   fileMeta: {
     flex: 1,
     gap: 2,
   },
   fileName: {
-    fontSize: 15,
-    lineHeight: 20,
-    fontWeight: '600',
+    fontFamily: fontFamily.semibold,
+    fontSize: 16,
+    lineHeight: 22,
   },
   fileActions: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     gap: 8,
   },
   iconButton: {
     minHeight: 44,
     minWidth: 44,
+    flexDirection: 'row',
+    gap: 4,
+    paddingHorizontal: 10,
     borderWidth: 1,
-    borderRadius: 10,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  iconButtonText: {
+    fontFamily: fontFamily.semibold,
+    fontSize: 12,
+    lineHeight: 16,
+  },
+  iconOnly: {
+    minHeight: 44,
+    minWidth: 44,
+    borderWidth: 1,
+    borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
   },
   removeButton: {
     minHeight: 44,
     minWidth: 64,
+    flexDirection: 'row',
+    gap: 4,
     borderWidth: 1,
-    borderRadius: 10,
+    borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 10,
   },
   removeText: {
-    fontSize: 14,
-    fontWeight: '600',
+    fontFamily: fontFamily.semibold,
+    fontSize: 12,
+    lineHeight: 16,
   },
   options: {
     gap: 10,
-    marginTop: 8,
   },
   chipRow: {
     flexDirection: 'row',
@@ -1487,7 +1733,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   chip: {
-    minHeight: 48,
+    minHeight: 44,
     borderWidth: 1,
     borderRadius: 12,
     alignItems: 'center',
@@ -1495,8 +1741,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
   },
   chipText: {
+    fontFamily: fontFamily.semibold,
     fontSize: 14,
-    fontWeight: '600',
+    lineHeight: 20,
   },
   customDims: {
     flexDirection: 'row',
@@ -1507,34 +1754,81 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   fieldLabel: {
-    fontSize: 13,
-    lineHeight: 18,
+    fontFamily: fontFamily.semibold,
+    fontSize: 12,
+    lineHeight: 16,
+    letterSpacing: 0.1,
   },
   input: {
-    minHeight: 48,
+    minHeight: 44,
     borderWidth: 1,
     borderRadius: 12,
     paddingHorizontal: 12,
-    fontSize: 16,
-  },
-  actionButton: {
-    minHeight: 52,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 16,
-    marginTop: 4,
-  },
-  actionButtonText: {
-    fontSize: 16,
-    fontWeight: '700',
+    fontFamily: fontFamily.regular,
+    fontSize: 15,
   },
   resultBox: {
     gap: 10,
-    marginTop: 8,
+    borderWidth: 1,
+    borderRadius: 16,
+    padding: 16,
+    marginTop: 4,
+  },
+  bottomBar: {
+    borderTopWidth: 1,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    gap: 8,
+  },
+  bottomBusy: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  bottomBusyText: {
+    flex: 1,
+    fontFamily: fontFamily.semibold,
+    fontSize: 12,
+    lineHeight: 16,
+  },
+  bottomRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  optionsButton: {
+    minHeight: 44,
+    flexDirection: 'row',
+    gap: 6,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 14,
+    borderWidth: 1,
+    borderRadius: 12,
+  },
+  optionsButtonText: {
+    fontFamily: fontFamily.semibold,
+    fontSize: 12,
+    lineHeight: 16,
+  },
+  actionButton: {
+    minHeight: 48,
+    flex: 1,
+    borderRadius: 12,
+    flexDirection: 'row',
+    gap: 6,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 14,
+  },
+  actionButtonText: {
+    fontFamily: fontFamily.semibold,
+    fontSize: 15,
+    lineHeight: 20,
   },
   secondaryButton: {
-    minHeight: 48,
+    minHeight: 44,
     borderWidth: 1,
     borderRadius: 12,
     alignItems: 'center',
@@ -1542,7 +1836,47 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
   },
   secondaryButtonText: {
+    fontFamily: fontFamily.semibold,
     fontSize: 14,
-    fontWeight: '600',
+    lineHeight: 20,
+  },
+  sheetBackdropWrap: {
+    flex: 1,
+    justifyContent: 'flex-end',
+  },
+  sheetBackdrop: {
+    ...StyleSheet.absoluteFill,
+  },
+  sheet: {
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    borderWidth: 1,
+    maxHeight: '85%',
+    paddingBottom: 24,
+  },
+
+  sheetHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    paddingBottom: 4,
+  },
+  sheetTitle: {
+    fontFamily: fontFamily.semibold,
+    fontSize: 18,
+    lineHeight: 24,
+  },
+  sheetClose: {
+    minWidth: 44,
+    minHeight: 44,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  sheetContent: {
+    paddingHorizontal: 16,
+    paddingBottom: 8,
   },
 });

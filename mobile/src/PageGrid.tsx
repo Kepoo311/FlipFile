@@ -4,7 +4,7 @@ import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-nati
 import { moveItem, pageKey, type PageEntry } from '@flipfile/shared';
 
 import { renderPdfToFiles } from '../modules/pdf-native';
-import type { Palette } from './theme';
+import { fontFamily, type Palette } from './theme';
 
 const THUMB_WIDTH = 150;
 
@@ -64,8 +64,8 @@ export function PageGrid({
               style={[
                 styles.cell,
                 {
-                  borderColor: active ? palette.focus : palette.outline,
-                  backgroundColor: palette.surface,
+                  borderColor: active ? palette.primary : palette.outlineVariant,
+                  backgroundColor: palette.surfaceContainer,
                   opacity: entry.deleted ? 0.4 : 1,
                 },
               ]}
@@ -74,10 +74,10 @@ export function PageGrid({
                 <Image source={{ uri: thumb }} style={styles.thumb} resizeMode="contain" />
               ) : (
                 <View style={styles.thumbPlaceholder}>
-                  <Text style={[styles.cellCaption, { color: palette.muted }]}>Hal. {entry.page}</Text>
+                  <Text style={[styles.cellCaption, { color: palette.onSurfaceVariant }]}>Hal. {entry.page}</Text>
                 </View>
               )}
-              <Text style={[styles.cellCaption, { color: palette.text }]} numberOfLines={1}>
+              <Text style={[styles.cellCaption, { color: palette.onSurface }]} numberOfLines={1}>
                 {entry.page}
                 {entry.rotation ? ` · ${entry.rotation}°` : ''}
                 {entry.deleted ? ' · hapus' : ''}
@@ -89,7 +89,7 @@ export function PageGrid({
 
       {selected ? (
         <View style={styles.controls}>
-          <Text style={[styles.caption, { color: palette.muted }]} numberOfLines={2}>
+          <Text style={[styles.caption, { color: palette.onSurfaceVariant }]} numberOfLines={2}>
             Halaman {selected.page} dari {selected.fileName} · posisi {selectedIndex + 1}/{entries.length}
             {selected.deleted ? ' · ditandai dihapus' : ''}
           </Text>
@@ -149,12 +149,12 @@ function SmallButton({
       style={({ pressed }) => [
         styles.smallButton,
         {
-          borderColor: palette.outline,
+          borderColor: palette.outlineVariant,
           opacity: disabled ? 0.4 : pressed ? 0.7 : 1,
         },
       ]}
     >
-      <Text style={[styles.smallButtonText, { color: palette.text }]}>{label}</Text>
+      <Text style={[styles.smallButtonText, { color: palette.onSurface }]}>{label}</Text>
     </Pressable>
   );
 }
@@ -199,27 +199,27 @@ const styles = StyleSheet.create({
   wrap: { gap: 10 },
   row: { gap: 10, paddingVertical: 2 },
   cell: {
-    width: 84,
+    width: 92,
     borderWidth: 1,
-    borderRadius: 8,
-    padding: 6,
+    borderRadius: 12,
+    padding: 8,
     gap: 4,
     alignItems: 'center',
   },
-  thumb: { width: 70, height: 90, borderRadius: 4 },
-  thumbPlaceholder: { width: 70, height: 90, alignItems: 'center', justifyContent: 'center' },
-  cellCaption: { fontSize: 12 },
+  thumb: { width: 76, height: 96, borderRadius: 8 },
+  thumbPlaceholder: { width: 76, height: 96, alignItems: 'center', justifyContent: 'center' },
+  cellCaption: { fontFamily: fontFamily.mono, fontSize: 12, lineHeight: 16 },
   controls: { gap: 6 },
-  caption: { fontSize: 13, lineHeight: 18 },
+  caption: { fontFamily: fontFamily.regular, fontSize: 12, lineHeight: 16 },
   controlRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   smallButton: {
-    minHeight: 48,
+    minHeight: 44,
     minWidth: 64,
     borderWidth: 1,
-    borderRadius: 10,
+    borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 10,
   },
-  smallButtonText: { fontSize: 13, fontWeight: '600' },
+  smallButtonText: { fontFamily: fontFamily.semibold, fontSize: 12, lineHeight: 16 },
 });

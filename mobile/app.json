@@ -20,7 +20,8 @@
       ]
     },
     "plugins": [
-      "./plugins/with-android-permissions.js"
+      "./plugins/with-android-permissions.js",
+      "./plugins/with-fonts.js"
     ],
     "icon": "./assets/icon.png"
   }
