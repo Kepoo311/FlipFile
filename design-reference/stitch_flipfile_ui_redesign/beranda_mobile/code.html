@@ -1,0 +1,345 @@
+<!DOCTYPE html><html lang="id" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Beranda — FlipFile Mobile</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'light-primary': '#004AC6',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#2563EB',
+        'light-on-primary-container': '#FFFFFF',
+        'light-secondary': '#475569',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#E2E8F0',
+        'light-on-secondary-container': '#1E293B',
+        'light-surface': '#F8FAFC',
+        'light-surface-dim': '#E2E8F0',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F1F5F9',
+        'light-surface-container': '#E9EFF6',
+        'light-surface-container-high': '#E2E8F0',
+        'light-surface-container-highest': '#CBD5E1',
+        'light-on-surface': '#0F172A',
+        'light-on-surface-variant': '#475569',
+        'light-outline': '#64748B',
+        'light-outline-variant': '#CBD5E1',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FEE2E2',
+        'light-on-error-container': '#991B1B',
+        'light-device-badge': '#0F766E',
+        'light-on-device-badge': '#FFFFFF',
+        'light-device-badge-container': '#CCFBF1',
+        'light-on-device-badge-container': '#115E59',
+        'light-success': '#15803D',
+        'light-on-success': '#FFFFFF',
+        'light-success-container': '#DCFCE7',
+        'light-on-success-container': '#14532D',
+        'dark-primary': '#60A5FA',
+        'dark-on-primary': '#081C3E',
+        'dark-primary-container': '#2563EB',
+        'dark-on-primary-container': '#FFFFFF',
+        'dark-secondary': '#94A3B8',
+        'dark-on-secondary': '#0F172A',
+        'dark-secondary-container': '#1E2945',
+        'dark-on-secondary-container': '#E2E8F0',
+        'dark-surface': '#0B1120',
+        'dark-surface-dim': '#070B14',
+        'dark-surface-bright': '#1E2945',
+        'dark-surface-container-lowest': '#070B14',
+        'dark-surface-container-low': '#111A2E',
+        'dark-surface-container': '#162038',
+        'dark-surface-container-high': '#1E2945',
+        'dark-surface-container-highest': '#263456',
+        'dark-on-surface': '#F1F5F9',
+        'dark-on-surface-variant': '#94A3B8',
+        'dark-outline': '#64748B',
+        'dark-outline-variant': '#263456',
+        'dark-error': '#F87171',
+        'dark-on-error': '#450A0A',
+        'dark-error-container': '#7F1D1D',
+        'dark-on-error-container': '#FEE2E2',
+        'dark-device-badge': '#2DD4BF',
+        'dark-on-device-badge': '#042F2E',
+        'dark-device-badge-container': '#0D2B30',
+        'dark-on-device-badge-container': '#5EEAD4',
+        'dark-success': '#4ADE80',
+        'dark-on-success': '#052E16',
+        'dark-success-container': '#14532D',
+        'dark-on-success-container': '#DCFCE7',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '24px',
+        'page-margin-mobile': '16px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@500&amp;display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>[hidden] { display: none !important; }</style>
+</head>
+<body class="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased">
+  <div class="min-h-[884px] flex flex-col max-w-[390px] mx-auto px-page-margin-mobile py-gutter-md gap-gutter-lg" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Header -->
+    <header class="flex flex-col gap-gutter-sm">
+      <div class="flex items-center justify-between gap-gutter-sm">
+        <div class="flex items-center gap-gutter-sm">
+          <div class="w-10 h-10 rounded-md bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container flex items-center justify-center shrink-0">
+            <i data-lucide="layers" class="w-5 h-5" aria-hidden="true"></i>
+          </div>
+          <div>
+            <h1 class="font-display text-display-lg-mobile text-light-on-surface dark:text-dark-on-surface" data-design-text-token="display-lg-mobile">FlipFile</h1>
+          </div>
+        </div>
+
+        <button id="theme-toggle" type="button" aria-label="Ubah mode tampilan" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded-md bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary">
+          <i data-lucide="sun" class="w-5 h-5 hidden dark:block" aria-hidden="true"></i>
+          <i data-lucide="moon" class="w-5 h-5 block dark:hidden" aria-hidden="true"></i>
+        </button>
+      </div>
+
+      <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-md">Ubah file harian, cepat dan tanpa upload.</p>
+
+      <div>
+        <span data-component-id="badge-device-local" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-light-device-badge-container dark:bg-dark-device-badge-container border border-light-device-badge dark:border-dark-device-badge text-light-on-device-badge-container dark:text-dark-on-device-badge-container font-label text-label-md">
+          <i data-lucide="shield-check" class="w-4 h-4" aria-hidden="true"></i>
+          <span data-design-text-token="label-md">Diproses di perangkat</span>
+        </span>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 flex flex-col gap-gutter-lg">
+
+      <!-- Area Seret / Pilih File Cerdas -->
+      <section aria-label="Area pilih file" class="rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low border-2 border-dashed border-light-outline-variant dark:border-dark-outline-variant p-gutter-md flex flex-col gap-gutter-md">
+        <div class="flex items-start gap-gutter-sm">
+          <div class="w-10 h-10 rounded-md bg-light-surface-container dark:bg-dark-surface-container flex items-center justify-center text-light-primary dark:text-dark-primary shrink-0">
+            <i data-lucide="upload-cloud" class="w-5 h-5" aria-hidden="true"></i>
+          </div>
+          <div>
+            <h2 class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-md">Seret file ke sini</h2>
+            <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-md">Pilih gambar atau PDF untuk saran alat otomatis.</p>
+          </div>
+        </div>
+
+        <button type="button" onclick="document.getElementById(&#39;mobile-file-input&#39;).click()" class="w-full inline-flex items-center justify-center gap-gutter-sm min-h-[44px] px-gutter-md rounded-md bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container font-label text-label-lg hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary">
+          <i data-lucide="folder-open" class="w-4 h-4" aria-hidden="true"></i>
+          <span data-design-text-token="label-lg">Pilih file</span>
+        </button>
+        <input id="mobile-file-input" type="file" class="hidden" accept=".png,.jpg,.jpeg,.webp,.pdf">
+
+        <div class="rounded-md bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant p-gutter-sm flex flex-col gap-gutter-sm">
+          <span class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="label-md">Saran untuk foto-produk.png:</span>
+          <div class="flex flex-wrap gap-gutter-xs">
+            <a href="../ubah-format-mobile/UbahFormatMobile.html" class="min-h-[44px] inline-flex items-center px-gutter-md rounded-sm bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container font-label text-label-md">Ubah Format</a>
+            <a href="../gambar-ke-pdf-mobile/GambarKePdfMobile.html" class="min-h-[44px] inline-flex items-center px-gutter-md rounded-sm bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface font-label text-label-md">Gambar ke PDF</a>
+          </div>
+        </div>
+      </section>
+
+      <!-- Kategori: Gambar -->
+      <section class="flex flex-col gap-gutter-sm">
+        <div class="flex items-center gap-gutter-sm">
+          <i data-lucide="image" class="w-5 h-5 text-light-primary dark:text-dark-primary" aria-hidden="true"></i>
+          <h2 class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="headline-md">Gambar</h2>
+        </div>
+
+        <div class="grid grid-cols-1 gap-gutter-sm">
+          <a href="../ubah-format-mobile/UbahFormatMobile.html" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="min-h-[68px] rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-md flex items-center justify-between gap-gutter-md hover:border-light-primary dark:hover:border-dark-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary">
+            <div class="flex items-center gap-gutter-md">
+              <div class="w-11 h-11 rounded-md bg-light-surface-container-high dark:bg-dark-surface-container-high flex items-center justify-center text-light-primary dark:text-dark-primary shrink-0">
+                <i data-lucide="arrow-left-right" class="w-5 h-5" aria-hidden="true"></i>
+              </div>
+              <div>
+                <h3 class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-md">Ubah Format</h3>
+                <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-md">PNG, JPEG, atau WebP.</p>
+              </div>
+            </div>
+            <i data-lucide="chevron-right" class="w-5 h-5 text-light-on-surface-variant dark:text-dark-on-surface-variant shrink-0" aria-hidden="true"></i>
+          </a>
+
+          <button type="button" data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" class="text-left min-h-[68px] rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-md flex items-center justify-between gap-gutter-md hover:border-light-primary dark:hover:border-dark-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary">
+            <div class="flex items-center gap-gutter-md">
+              <div class="w-11 h-11 rounded-md bg-light-surface-container-high dark:bg-dark-surface-container-high flex items-center justify-center text-light-primary dark:text-dark-primary shrink-0">
+                <i data-lucide="minimize-2" class="w-5 h-5" aria-hidden="true"></i>
+              </div>
+              <div>
+                <h3 class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-md">Kompres Gambar</h3>
+                <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-md">Kualitas atau target ukuran.</p>
+              </div>
+            </div>
+            <i data-lucide="chevron-right" class="w-5 h-5 text-light-on-surface-variant dark:text-dark-on-surface-variant shrink-0" aria-hidden="true"></i>
+          </button>
+
+          <button type="button" data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" class="text-left min-h-[68px] rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-md flex items-center justify-between gap-gutter-md hover:border-light-primary dark:hover:border-dark-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary">
+            <div class="flex items-center gap-gutter-md">
+              <div class="w-11 h-11 rounded-md bg-light-surface-container-high dark:bg-dark-surface-container-high flex items-center justify-center text-light-primary dark:text-dark-primary shrink-0">
+                <i data-lucide="maximize-2" class="w-5 h-5" aria-hidden="true"></i>
+              </div>
+              <div>
+                <h3 class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-md">Ubah Ukuran</h3>
+                <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-md">Persen, 1080p, atau kustom.</p>
+              </div>
+            </div>
+            <i data-lucide="chevron-right" class="w-5 h-5 text-light-on-surface-variant dark:text-dark-on-surface-variant shrink-0" aria-hidden="true"></i>
+          </button>
+
+          <a href="../gambar-ke-pdf-mobile/GambarKePdfMobile.html" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="min-h-[68px] rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-md flex items-center justify-between gap-gutter-md hover:border-light-primary dark:hover:border-dark-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary">
+            <div class="flex items-center gap-gutter-md">
+              <div class="w-11 h-11 rounded-md bg-light-surface-container-high dark:bg-dark-surface-container-high flex items-center justify-center text-light-primary dark:text-dark-primary shrink-0">
+                <i data-lucide="file-plus" class="w-5 h-5" aria-hidden="true"></i>
+              </div>
+              <div>
+                <h3 class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-md">Gambar ke PDF</h3>
+                <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-md">Satu dokumen dari foto.</p>
+              </div>
+            </div>
+            <i data-lucide="chevron-right" class="w-5 h-5 text-light-on-surface-variant dark:text-dark-on-surface-variant shrink-0" aria-hidden="true"></i>
+          </a>
+        </div>
+      </section>
+
+      <!-- Kategori: PDF -->
+      <section class="flex flex-col gap-gutter-sm">
+        <div class="flex items-center gap-gutter-sm">
+          <i data-lucide="file-text" class="w-5 h-5 text-light-primary dark:text-dark-primary" aria-hidden="true"></i>
+          <h2 class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="headline-md">PDF</h2>
+        </div>
+
+        <div class="grid grid-cols-1 gap-gutter-sm">
+          <button type="button" data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" class="text-left min-h-[68px] rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-md flex items-center justify-between gap-gutter-md hover:border-light-primary dark:hover:border-dark-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary">
+            <div class="flex items-center gap-gutter-md">
+              <div class="w-11 h-11 rounded-md bg-light-surface-container-high dark:bg-dark-surface-container-high flex items-center justify-center text-light-primary dark:text-dark-primary shrink-0">
+                <i data-lucide="files" class="w-5 h-5" aria-hidden="true"></i>
+              </div>
+              <div>
+                <h3 class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-md">Gabung PDF</h3>
+                <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-md">Susun file dan halaman.</p>
+              </div>
+            </div>
+            <i data-lucide="chevron-right" class="w-5 h-5 text-light-on-surface-variant dark:text-dark-on-surface-variant shrink-0" aria-hidden="true"></i>
+          </button>
+
+          <button type="button" data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" class="text-left min-h-[68px] rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-md flex items-center justify-between gap-gutter-md hover:border-light-primary dark:hover:border-dark-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary">
+            <div class="flex items-center gap-gutter-md">
+              <div class="w-11 h-11 rounded-md bg-light-surface-container-high dark:bg-dark-surface-container-high flex items-center justify-center text-light-primary dark:text-dark-primary shrink-0">
+                <i data-lucide="scissors" class="w-5 h-5" aria-hidden="true"></i>
+              </div>
+              <div>
+                <h3 class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-md">Pisah PDF</h3>
+                <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-md">Ekstrak atau pecah per halaman.</p>
+              </div>
+            </div>
+            <i data-lucide="chevron-right" class="w-5 h-5 text-light-on-surface-variant dark:text-dark-on-surface-variant shrink-0" aria-hidden="true"></i>
+          </button>
+
+          <button type="button" data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" class="text-left min-h-[68px] rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-md flex items-center justify-between gap-gutter-md hover:border-light-primary dark:hover:border-dark-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary">
+            <div class="flex items-center gap-gutter-md">
+              <div class="w-11 h-11 rounded-md bg-light-surface-container-high dark:bg-dark-surface-container-high flex items-center justify-center text-light-primary dark:text-dark-primary shrink-0">
+                <i data-lucide="rotate-cw" class="w-5 h-5" aria-hidden="true"></i>
+              </div>
+              <div>
+                <h3 class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-md">Putar &amp; Hapus</h3>
+                <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-md">Atur orientasi halaman.</p>
+              </div>
+            </div>
+            <i data-lucide="chevron-right" class="w-5 h-5 text-light-on-surface-variant dark:text-dark-on-surface-variant shrink-0" aria-hidden="true"></i>
+          </button>
+
+          <a href="../pdf-ke-gambar-mobile/PdfKeGambarMobile.html" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="min-h-[68px] rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-md flex items-center justify-between gap-gutter-md hover:border-light-primary dark:hover:border-dark-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary">
+            <div class="flex items-center gap-gutter-md">
+              <div class="w-11 h-11 rounded-md bg-light-surface-container-high dark:bg-dark-surface-container-high flex items-center justify-center text-light-primary dark:text-dark-primary shrink-0">
+                <i data-lucide="file-image" class="w-5 h-5" aria-hidden="true"></i>
+              </div>
+              <div>
+                <h3 class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-md">PDF ke Gambar</h3>
+                <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-md">Ekspor halaman ke PNG/JPEG.</p>
+              </div>
+            </div>
+            <i data-lucide="chevron-right" class="w-5 h-5 text-light-on-surface-variant dark:text-dark-on-surface-variant shrink-0" aria-hidden="true"></i>
+          </a>
+        </div>
+      </section>
+
+    </main>
+
+    <footer class="pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant text-center text-light-on-surface-variant dark:text-dark-on-surface-variant">
+      <span class="font-body text-label-md" data-design-text-token="label-md">8 alat tersedia · semua diproses lokal di perangkat</span>
+    </footer>
+  </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      lucide.createIcons();
+      document.getElementById('theme-toggle').addEventListener('click', () => {
+        document.documentElement.classList.toggle('dark');
+      });
+    });
+  </script>
+
+
+</body></html>

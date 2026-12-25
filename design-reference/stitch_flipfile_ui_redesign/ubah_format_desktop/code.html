@@ -1,0 +1,451 @@
+<!DOCTYPE html><html lang="id" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ubah Format — FlipFile</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'light-primary': '#004AC6',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#2563EB',
+        'light-on-primary-container': '#FFFFFF',
+        'light-secondary': '#475569',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#E2E8F0',
+        'light-on-secondary-container': '#1E293B',
+        'light-surface': '#F8FAFC',
+        'light-surface-dim': '#E2E8F0',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F1F5F9',
+        'light-surface-container': '#E9EFF6',
+        'light-surface-container-high': '#E2E8F0',
+        'light-surface-container-highest': '#CBD5E1',
+        'light-on-surface': '#0F172A',
+        'light-on-surface-variant': '#475569',
+        'light-outline': '#64748B',
+        'light-outline-variant': '#CBD5E1',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FEE2E2',
+        'light-on-error-container': '#991B1B',
+        'light-device-badge': '#0F766E',
+        'light-on-device-badge': '#FFFFFF',
+        'light-device-badge-container': '#CCFBF1',
+        'light-on-device-badge-container': '#115E59',
+        'light-success': '#15803D',
+        'light-on-success': '#FFFFFF',
+        'light-success-container': '#DCFCE7',
+        'light-on-success-container': '#14532D',
+        'dark-primary': '#60A5FA',
+        'dark-on-primary': '#081C3E',
+        'dark-primary-container': '#2563EB',
+        'dark-on-primary-container': '#FFFFFF',
+        'dark-secondary': '#94A3B8',
+        'dark-on-secondary': '#0F172A',
+        'dark-secondary-container': '#1E2945',
+        'dark-on-secondary-container': '#E2E8F0',
+        'dark-surface': '#0B1120',
+        'dark-surface-dim': '#070B14',
+        'dark-surface-bright': '#1E2945',
+        'dark-surface-container-lowest': '#070B14',
+        'dark-surface-container-low': '#111A2E',
+        'dark-surface-container': '#162038',
+        'dark-surface-container-high': '#1E2945',
+        'dark-surface-container-highest': '#263456',
+        'dark-on-surface': '#F1F5F9',
+        'dark-on-surface-variant': '#94A3B8',
+        'dark-outline': '#64748B',
+        'dark-outline-variant': '#263456',
+        'dark-error': '#F87171',
+        'dark-on-error': '#450A0A',
+        'dark-error-container': '#7F1D1D',
+        'dark-on-error-container': '#FEE2E2',
+        'dark-device-badge': '#2DD4BF',
+        'dark-on-device-badge': '#042F2E',
+        'dark-device-badge-container': '#0D2B30',
+        'dark-on-device-badge-container': '#5EEAD4',
+        'dark-success': '#4ADE80',
+        'dark-on-success': '#052E16',
+        'dark-success-container': '#14532D',
+        'dark-on-success-container': '#DCFCE7',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '24px',
+        'page-margin-mobile': '16px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@500&amp;display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    [hidden] { display: none !important; }
+    .checkerboard-bg {
+      background-color: #162038;
+      background-image:
+        linear-gradient(45deg, #263456 25%, transparent 25%),
+        linear-gradient(-45deg, #263456 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #263456 75%),
+        linear-gradient(-45deg, transparent 75%, #263456 75%);
+      background-size: 20px 20px;
+      background-position: 0 0, 0 10px, 10px -10px, -10px 0;
+    }
+    html:not(.dark) .checkerboard-bg {
+      background-color: #E9EFF6;
+      background-image:
+        linear-gradient(45deg, #CBD5E1 25%, transparent 25%),
+        linear-gradient(-45deg, #CBD5E1 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #CBD5E1 75%),
+        linear-gradient(-45deg, transparent 75%, #CBD5E1 75%);
+    }
+  </style>
+</head>
+<body class="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex flex-col max-w-[1280px] mx-auto px-page-margin py-gutter-lg gap-gutter-md" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Header Konsisten Halaman Alat -->
+    <header class="flex items-center justify-between gap-gutter-md">
+      <div class="flex items-center gap-gutter-md">
+        <a href="../beranda-desktop/BerandaDesktop.html" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" class="inline-flex items-center justify-center gap-gutter-sm min-h-[44px] px-gutter-md rounded-md bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface font-label text-label-lg hover:bg-light-surface-container dark:hover:bg-dark-surface-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary transition-colors duration-state-change">
+          <i data-lucide="arrow-left" class="w-4 h-4" aria-hidden="true"></i>
+          <span data-design-text-token="label-lg">Kembali</span>
+        </a>
+
+        <div>
+          <h1 class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface" data-design-text-token="headline-lg">Ubah Format</h1>
+          <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-md">Pilih satu atau beberapa gambar PNG, JPEG, atau WebP.</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-gutter-sm">
+        <span data-component-id="badge-device-local" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-light-device-badge-container dark:bg-dark-device-badge-container border border-light-device-badge dark:border-dark-device-badge text-light-on-device-badge-container dark:text-dark-on-device-badge-container font-label text-label-md">
+          <i data-lucide="shield-check" class="w-4 h-4" aria-hidden="true"></i>
+          <span data-design-text-token="label-md">Diproses di perangkat</span>
+        </span>
+
+        <button id="theme-toggle" type="button" aria-label="Ubah mode tampilan" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded-md bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary">
+          <i data-lucide="sun" class="w-5 h-5 hidden dark:block" aria-hidden="true"></i>
+          <i data-lucide="moon" class="w-5 h-5 block dark:hidden" aria-hidden="true"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- Simulasi Kondisi (untuk uji semua state yang diminta) -->
+    <nav aria-label="Simulasi kondisi layar" class="flex flex-wrap items-center gap-gutter-xs rounded-md bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-xs">
+      <span class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant px-gutter-sm" data-design-text-token="label-md">Kondisi:</span>
+      <button type="button" onclick="setUiState(&#39;active&#39;)" data-state-btn="active" class="state-btn min-h-[36px] px-gutter-md rounded-sm bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container font-label text-label-md">Ada File</button>
+      <button type="button" onclick="setUiState(&#39;empty&#39;)" data-state-btn="empty" class="state-btn min-h-[36px] px-gutter-md rounded-sm text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container font-label text-label-md">Kosong</button>
+      <button type="button" onclick="setUiState(&#39;rejected&#39;)" data-state-btn="rejected" class="state-btn min-h-[36px] px-gutter-md rounded-sm text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container font-label text-label-md">File Ditolak</button>
+      <button type="button" onclick="setUiState(&#39;processing&#39;)" data-state-btn="processing" class="state-btn min-h-[36px] px-gutter-md rounded-sm text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container font-label text-label-md">Memproses</button>
+      <button type="button" onclick="setUiState(&#39;success&#39;)" data-state-btn="success" class="state-btn min-h-[36px] px-gutter-md rounded-sm text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container font-label text-label-md">Berhasil</button>
+      <button type="button" onclick="setUiState(&#39;error&#39;)" data-state-btn="error" class="state-btn min-h-[36px] px-gutter-md rounded-sm text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container font-label text-label-md">Gagal</button>
+    </nav>
+
+    <!-- KONDISI KOSONG: Area unggah besar di tengah -->
+    <main id="state-empty" hidden class="flex-1 flex items-center justify-center">
+      <div class="w-full max-w-xl rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low border-2 border-dashed border-light-outline-variant dark:border-dark-outline-variant p-gutter-xl flex flex-col items-center text-center gap-gutter-md">
+        <div class="w-16 h-16 rounded-lg bg-light-surface-container dark:bg-dark-surface-container flex items-center justify-center text-light-primary dark:text-dark-primary">
+          <i data-lucide="image-plus" class="w-8 h-8" aria-hidden="true"></i>
+        </div>
+        <div class="flex flex-col gap-gutter-xs">
+          <h2 class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="headline-md">Seret file gambar ke sini</h2>
+          <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-md">Mendukung PNG, JPEG, dan WebP · boleh memilih beberapa file sekaligus.</p>
+        </div>
+        <button type="button" onclick="setUiState(&#39;active&#39;)" class="inline-flex items-center justify-center gap-gutter-sm min-h-[44px] px-gutter-lg rounded-md bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container font-label text-label-lg hover:opacity-90">
+          <i data-lucide="folder-open" class="w-4 h-4" aria-hidden="true"></i>
+          <span data-design-text-token="label-lg">Pilih file</span>
+        </button>
+      </div>
+    </main>
+
+    <!-- KONDISI ADA FILE: 2 Kolom (Kiri: Daftar File & Pratinjau, Kanan: Panel Opsi & CTA Sticky) -->
+    <main id="state-workspace" class="flex-1 grid grid-cols-12 gap-gutter-lg items-start">
+
+      <!-- Kolom Kiri (7 kolom): Daftar File & Pratinjau -->
+      <div class="col-span-7 flex flex-col gap-gutter-md">
+
+        <!-- Bar Tambah File (area unggah mengecil menjadi tombol) -->
+        <div class="flex items-center justify-between gap-gutter-md">
+          <div class="flex items-center gap-gutter-sm">
+            <button type="button" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" class="inline-flex items-center justify-center gap-gutter-sm min-h-[44px] px-gutter-md rounded-md bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface font-label text-label-lg hover:border-light-primary dark:hover:border-dark-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary transition-colors duration-state-change">
+              <i data-lucide="plus" class="w-4 h-4" aria-hidden="true"></i>
+              <span data-design-text-token="label-lg">Tambah file</span>
+            </button>
+            <span class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="mono-sm">2 file · total 248,1 KB</span>
+          </div>
+        </div>
+
+        <!-- Alert File Ditolak -->
+        <div id="banner-rejected" hidden role="alert" data-component-id="alert-error" data-component-type="alert" data-component-variant="error" class="rounded-md bg-light-error-container dark:bg-dark-error-container border border-light-error dark:border-dark-error p-gutter-md flex items-start justify-between gap-gutter-sm text-light-on-error-container dark:text-dark-on-error-container">
+          <div class="flex items-start gap-gutter-sm">
+            <i data-lucide="alert-circle" class="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true"></i>
+            <div>
+              <p class="font-label text-label-lg" data-design-text-token="label-lg">Sebagian file tidak ditambahkan:</p>
+              <p class="font-body text-body-md" data-design-text-token="body-md">rusak.txt — format tidak didukung</p>
+            </div>
+          </div>
+          <button type="button" onclick="setUiState(&#39;active&#39;)" aria-label="Tutup pesan" class="min-w-[44px] min-h-[44px] -m-2 inline-flex items-center justify-center rounded-sm hover:opacity-80">
+            <i data-lucide="x" class="w-4 h-4" aria-hidden="true"></i>
+          </button>
+        </div>
+
+        <!-- Daftar File -->
+        <section aria-label="Daftar file" class="flex flex-col gap-gutter-sm">
+          <!-- File 1 (Aktif) -->
+          <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="rounded-md bg-light-surface-container-low dark:bg-dark-surface-container-low border-2 border-light-primary dark:border-dark-primary p-gutter-sm flex items-center justify-between gap-gutter-sm">
+            <div class="flex items-center gap-gutter-sm min-w-0">
+              <span class="text-light-on-surface-variant dark:text-dark-on-surface-variant cursor-grab px-1" aria-label="Seret untuk ubah urutan">
+                <i data-lucide="grip-vertical" class="w-4 h-4" aria-hidden="true"></i>
+              </span>
+              <div class="w-11 h-11 rounded-sm checkerboard-bg border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-center shrink-0">
+                <i data-lucide="image" class="w-5 h-5 text-light-primary dark:text-dark-primary" aria-hidden="true"></i>
+              </div>
+              <div class="min-w-0">
+                <h3 class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface truncate" data-design-text-token="title-md">transparan.png</h3>
+                <p class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="mono-sm">PNG · 106 B</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-gutter-xs shrink-0">
+              <button type="button" aria-label="Naikkan urutan" class="min-w-[36px] min-h-[36px] inline-flex items-center justify-center rounded-sm bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface opacity-50 cursor-not-allowed" disabled>
+                <i data-lucide="arrow-up" class="w-4 h-4" aria-hidden="true"></i>
+              </button>
+              <button type="button" aria-label="Turunkan urutan" class="min-w-[36px] min-h-[36px] inline-flex items-center justify-center rounded-sm bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface hover:border-light-primary dark:hover:border-dark-primary">
+                <i data-lucide="arrow-down" class="w-4 h-4" aria-hidden="true"></i>
+              </button>
+              <button type="button" aria-label="Putar 90 derajat" class="min-h-[36px] px-gutter-sm inline-flex items-center gap-1 rounded-sm bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface font-label text-label-md hover:border-light-primary dark:hover:border-dark-primary">
+                <i data-lucide="rotate-cw" class="w-4 h-4" aria-hidden="true"></i>
+                <span>90°</span>
+              </button>
+              <button type="button" class="min-h-[36px] px-gutter-md inline-flex items-center gap-1 rounded-sm bg-light-error-container dark:bg-dark-error-container text-light-on-error-container dark:text-dark-on-error-container font-label text-label-md hover:opacity-90">
+                <i data-lucide="trash-2" class="w-4 h-4" aria-hidden="true"></i>
+                <span data-design-text-token="label-md">Hapus</span>
+              </button>
+            </div>
+          </article>
+
+          <!-- File 2 -->
+          <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="rounded-md bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-sm flex items-center justify-between gap-gutter-sm">
+            <div class="flex items-center gap-gutter-sm min-w-0">
+              <span class="text-light-on-surface-variant dark:text-dark-on-surface-variant cursor-grab px-1" aria-label="Seret untuk ubah urutan">
+                <i data-lucide="grip-vertical" class="w-4 h-4" aria-hidden="true"></i>
+              </span>
+              <div class="w-11 h-11 rounded-sm bg-light-primary-container dark:bg-dark-primary-container flex items-center justify-center shrink-0 text-light-on-primary-container dark:text-dark-on-primary-container">
+                <i data-lucide="image" class="w-5 h-5" aria-hidden="true"></i>
+              </div>
+              <div class="min-w-0">
+                <h3 class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface truncate" data-design-text-token="title-md">sampel-produk.jpg</h3>
+                <p class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="mono-sm">JPEG · 248 KB</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-gutter-xs shrink-0">
+              <button type="button" aria-label="Naikkan urutan" class="min-w-[36px] min-h-[36px] inline-flex items-center justify-center rounded-sm bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface hover:border-light-primary dark:hover:border-dark-primary">
+                <i data-lucide="arrow-up" class="w-4 h-4" aria-hidden="true"></i>
+              </button>
+              <button type="button" aria-label="Turunkan urutan" class="min-w-[36px] min-h-[36px] inline-flex items-center justify-center rounded-sm bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface opacity-50 cursor-not-allowed" disabled>
+                <i data-lucide="arrow-down" class="w-4 h-4" aria-hidden="true"></i>
+              </button>
+              <button type="button" aria-label="Putar 90 derajat" class="min-h-[36px] px-gutter-sm inline-flex items-center gap-1 rounded-sm bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface font-label text-label-md hover:border-light-primary dark:hover:border-dark-primary">
+                <i data-lucide="rotate-cw" class="w-4 h-4" aria-hidden="true"></i>
+                <span>90°</span>
+              </button>
+              <button type="button" class="min-h-[36px] px-gutter-md inline-flex items-center gap-1 rounded-sm bg-light-error-container dark:bg-dark-error-container text-light-on-error-container dark:text-dark-on-error-container font-label text-label-md hover:opacity-90">
+                <i data-lucide="trash-2" class="w-4 h-4" aria-hidden="true"></i>
+                <span data-design-text-token="label-md">Hapus</span>
+              </button>
+            </div>
+          </article>
+        </section>
+
+        <!-- Pratinjau Gambar Transparan -->
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-md flex flex-col gap-gutter-sm">
+          <header class="flex items-center justify-between gap-gutter-sm">
+            <h2 class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-md">Pratinjau · transparan.png</h2>
+            <span class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="mono-sm">512 × 512 px</span>
+          </header>
+          <div class="checkerboard-bg rounded-md border border-light-outline-variant dark:border-dark-outline-variant h-56 flex items-center justify-center p-gutter-md">
+            <div class="w-32 h-32 rounded-md bg-light-primary-container dark:bg-dark-primary-container flex items-center justify-center text-light-on-primary-container dark:text-dark-on-primary-container">
+              <i data-lucide="hexagon" class="w-14 h-14" aria-hidden="true"></i>
+            </div>
+          </div>
+          <p class="font-body text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant flex items-center gap-gutter-xs" data-design-text-token="label-md">
+            <i data-lucide="grid" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span>Pola kotak-kotak menandakan area transparan (akan diisi warna latar jika diekspor ke JPEG).</span>
+          </p>
+        </article>
+      </div>
+
+      <!-- Kolom Kanan (5 kolom): Panel Opsi dengan CTA selalu terlihat -->
+      <aside class="col-span-5 sticky top-gutter-lg rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
+        <h2 class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-lg">Opsi Konversi</h2>
+
+        <!-- Format Target -->
+        <div class="flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="label-md">Format Tujuan</span>
+          <div class="grid grid-cols-3 gap-gutter-xs">
+            <button type="button" class="min-h-[44px] rounded-md bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface font-label text-label-lg hover:border-light-primary dark:hover:border-dark-primary">PNG</button>
+            <button type="button" class="min-h-[44px] rounded-md bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container font-label text-label-lg">JPEG</button>
+            <button type="button" class="min-h-[44px] rounded-md bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface font-label text-label-lg hover:border-light-primary dark:hover:border-dark-primary">WebP</button>
+          </div>
+        </div>
+
+        <!-- Latar Transparan -->
+        <label data-component-id="input-field-icon" data-component-type="input-field" data-component-variant="with-icon" class="flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="label-md">Latar untuk area transparan</span>
+          <div class="relative flex items-center">
+            <span aria-hidden="true" class="absolute left-gutter-md w-5 h-5 rounded-sm border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-bright"></span>
+            <input type="text" value="#FFFFFF" class="min-h-[44px] w-full rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant pl-11 pr-gutter-md font-mono text-mono-sm text-light-on-surface dark:text-dark-on-surface focus:border-light-primary dark:focus:border-dark-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary">
+          </div>
+        </label>
+
+        <!-- Ubah Ukuran -->
+        <div class="flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="label-md">Ubah Ukuran</span>
+          <div class="grid grid-cols-4 gap-gutter-xs">
+            <button type="button" class="min-h-[40px] rounded-sm border-2 border-light-primary dark:border-dark-primary bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface font-label text-label-md">Asli</button>
+            <button type="button" class="min-h-[40px] rounded-sm border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-md">50%</button>
+            <button type="button" class="min-h-[40px] rounded-sm border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-md">75%</button>
+            <button type="button" class="min-h-[40px] rounded-sm border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-md">1080p</button>
+          </div>
+        </div>
+
+        <!-- Status Memproses -->
+        <div id="status-processing" hidden class="rounded-md bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant p-gutter-md flex flex-col gap-gutter-sm">
+          <div class="flex items-center justify-between">
+            <span class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="label-md">Mengubah format 2 file...</span>
+            <span class="font-mono text-mono-sm text-light-primary dark:text-dark-primary" data-design-text-token="mono-sm">68%</span>
+          </div>
+          <div class="w-full h-2 rounded-full bg-light-surface-container-highest dark:bg-dark-surface-container-highest overflow-hidden">
+            <div class="w-2/3 h-full rounded-full bg-light-primary-container dark:bg-dark-primary-container"></div>
+          </div>
+        </div>
+
+        <!-- Status Berhasil -->
+        <div id="status-success" hidden role="status" data-component-id="alert-success" data-component-type="alert" data-component-variant="success" class="rounded-md bg-light-success-container dark:bg-dark-success-container border border-light-success dark:border-dark-success p-gutter-md flex flex-col gap-gutter-sm text-light-on-success-container dark:text-dark-on-success-container">
+          <div class="flex items-center gap-gutter-sm">
+            <i data-lucide="check-circle-2" class="w-5 h-5 shrink-0" aria-hidden="true"></i>
+            <div>
+              <p class="font-label text-label-lg" data-design-text-token="label-lg">2 gambar berhasil diubah</p>
+              <p class="font-mono text-mono-sm" data-design-text-token="mono-sm">hasil-jpeg.zip · 184 KB</p>
+            </div>
+          </div>
+          <button type="button" class="w-full min-h-[44px] rounded-md bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container font-label text-label-lg flex items-center justify-center gap-gutter-sm">
+            <i data-lucide="download" class="w-4 h-4" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg">Simpan File</span>
+          </button>
+        </div>
+
+        <!-- Status Gagal -->
+        <div id="status-error" hidden role="alert" data-component-id="alert-error" data-component-type="alert" data-component-variant="error" class="rounded-md bg-light-error-container dark:bg-dark-error-container border border-light-error dark:border-dark-error p-gutter-md flex flex-col gap-gutter-sm text-light-on-error-container dark:text-dark-on-error-container">
+          <div class="flex items-start gap-gutter-sm">
+            <i data-lucide="alert-triangle" class="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true"></i>
+            <div>
+              <p class="font-label text-label-lg" data-design-text-token="label-lg">Konversi gagal</p>
+              <p class="font-body text-body-md" data-design-text-token="body-md">Memori browser tidak cukup untuk gambar beresolusi terlalu besar.</p>
+            </div>
+          </div>
+          <button type="button" onclick="setUiState(&#39;active&#39;)" class="min-h-[44px] rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-md">Coba Lagi</button>
+        </div>
+
+        <!-- Tombol Aksi Utama (selalu terlihat tanpa scroll) -->
+        <button type="button" onclick="setUiState(&#39;processing&#39;)" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="w-full inline-flex items-center justify-center gap-gutter-sm min-h-[48px] px-gutter-lg rounded-md bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container font-label text-label-lg hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary transition-opacity duration-state-change">
+          <i data-lucide="arrow-left-right" class="w-4 h-4" aria-hidden="true"></i>
+          <span data-design-text-token="label-lg">Ubah Format (2 File)</span>
+        </button>
+      </aside>
+    </main>
+  </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      lucide.createIcons();
+      document.getElementById('theme-toggle').addEventListener('click', () => {
+        document.documentElement.classList.toggle('dark');
+      });
+    });
+
+    function setUiState(state) {
+      const emptyEl = document.getElementById('state-empty');
+      const wsEl = document.getElementById('state-workspace');
+      const rejEl = document.getElementById('banner-rejected');
+      const procEl = document.getElementById('status-processing');
+      const succEl = document.getElementById('status-success');
+      const errEl = document.getElementById('status-error');
+
+      emptyEl.hidden = state !== 'empty';
+      wsEl.hidden = state === 'empty';
+      rejEl.hidden = state !== 'rejected';
+      procEl.hidden = state !== 'processing';
+      succEl.hidden = state !== 'success';
+      errEl.hidden = state !== 'error';
+
+      document.querySelectorAll('.state-btn').forEach(btn => {
+        const isCurrent = btn.getAttribute('data-state-btn') === state;
+        btn.className = isCurrent
+          ? 'state-btn min-h-[36px] px-gutter-md rounded-sm bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container font-label text-label-md'
+          : 'state-btn min-h-[36px] px-gutter-md rounded-sm text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container font-label text-label-md';
+      });
+    }
+  </script>
+
+
+</body></html>
