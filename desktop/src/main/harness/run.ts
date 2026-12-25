@@ -1096,65 +1096,265 @@ async function gateLayout1280(
   window.setContentSize(1280, 800);
   await wait(500);
 
+  interface Rect { top: number; bottom: number; left: number; right: number; width: number; height: number }
+
+  const measure = (): Promise<Record<string, unknown>> =>
+    window.webContents.executeJavaScript(`
+      (() => {
+        const rect = (node) => {
+          if (!node) return null;
+          const b = node.getBoundingClientRect();
+          // Koordinat absolut dokumen agar posisi stabil walau halaman di-scroll.
+          return {
+            top: b.top + window.scrollY,
+            bottom: b.bottom + window.scrollY,
+            left: b.left + window.scrollX,
+            right: b.right + window.scrollX,
+            width: b.width,
+            height: b.height,
+          };
+        };
+        const pick = (id) => document.querySelector('[data-testid="' + id + '"]');
+        const list = document.querySelector('ul[aria-label="Daftar file terpilih"]');
+        const drop = document.querySelector('[class*="border-dashed"]');
+        const grid = document.querySelector('ol[aria-label="Urutan halaman"]');
+        const action = Array.from(document.querySelectorAll('button')).find((node) =>
+          ['Ubah format', 'Ekspor gambar', 'Gabungkan'].includes((node.textContent || '').trim()),
+        );
+        const scroll = pick('options-scroll');
+        return {
+          preview: rect(pick('preview-panel')),
+          options: rect(pick('options-scroll')),
+          actionPanel: rect(pick('action-panel')),
+          action: rect(action),
+          result: rect(pick('result-panel')),
+          leftColumn: rect(pick('left-column')),
+          rightColumn: rect(pick('right-column')),
+          list: rect(list),
+          drop: rect(drop),
+          grid: rect(grid),
+          scroll: scroll
+            ? { scrollHeight: scroll.scrollHeight, clientHeight: scroll.clientHeight, overflowY: getComputedStyle(scroll).overflowY }
+            : null,
+          viewport: { width: window.innerWidth, height: window.innerHeight },
+          scrollY: window.scrollY,
+          pageScrollable: document.documentElement.scrollHeight > window.innerHeight + 1,
+          pageMetrics: {
+            docScrollHeight: document.documentElement.scrollHeight,
+            bodyScrollHeight: document.body.scrollHeight,
+            mainHeight: Math.round((document.querySelector('main')?.getBoundingClientRect().height) ?? 0),
+            mainOverflow: getComputedStyle(document.querySelector('main')).overflow,
+            innerHeight: window.innerHeight,
+            offenders: Array.from(document.body.querySelectorAll('*'))
+              .map((n) => ({ tag: n.tagName, cls: String(n.className).slice(0, 60), bottom: Math.round(n.getBoundingClientRect().bottom) }))
+              .filter((x) => x.bottom > window.innerHeight + 1)
+              .slice(0, 10),
+          },
+        };
+      })()
+    `) as Promise<Record<string, unknown>>;
+
+  const inView = (box: Rect | null, scrollY: number, height: number): boolean =>
+    Boolean(box && box['top'] - scrollY >= -1 && box['bottom'] - scrollY <= height + 1);
+
+  // 1) Beranda: 4 kolom, tanpa overflow horizontal.
   const home = (await window.webContents.executeJavaScript(`
     (() => {
       const cards = Array.from(document.querySelectorAll('main button')).filter((node) =>
         (node.textContent || '').includes('Buka alat'),
       );
-      const widths = cards.map((node) => Math.round(node.getBoundingClientRect().width));
       const firstRow = cards.slice(0, 4).map((node) => Math.round(node.getBoundingClientRect().top));
-      const overflow = document.documentElement.scrollWidth > document.documentElement.clientWidth + 1;
       return {
         cards: cards.length,
-        minWidth: widths.length ? Math.min(...widths) : 0,
         fourColumns: firstRow.length === 4 && new Set(firstRow).size === 1,
-        overflow,
+        overflow: document.documentElement.scrollWidth > document.documentElement.clientWidth + 1,
       };
     })()
   `)) as Record<string, unknown>;
 
+  // 2) Ubah Format 1280x800 dengan opsi terpanjang (Kustom membuka lebar/tinggi+kunci rasio).
   await window.webContents.executeJavaScript(clickByText('button', 'Ubah Format'));
   await wait(400);
   await pickPaths(window, [fixtures.solidPng]);
   await waitForText(window, 'kotak.png', 5000);
-  await wait(500);
-
-  const toolLayout = (await window.webContents.executeJavaScript(`
+  await window.webContents.executeJavaScript(`
     (() => {
-      const preview = Array.from(document.querySelectorAll('h3')).find((node) =>
-        (node.textContent || '').includes('Pratinjau'),
+      const label = Array.from(document.querySelectorAll('label')).find((node) =>
+        (node.textContent || '').trim() === 'Kustom',
       );
-      const options = Array.from(document.querySelectorAll('h3')).find((node) =>
-        (node.textContent || '').trim() === 'Opsi',
-      );
-      const list = document.querySelector('ul[aria-label="Daftar file terpilih"]');
-      const drop = document.querySelector('[class*="border-dashed"]');
-      const action = Array.from(document.querySelectorAll('button')).find((node) =>
-        (node.textContent || '').includes('Ubah format'),
-      );
-      const rect = (node) => (node ? node.getBoundingClientRect() : null);
-      const previewPanel = preview ? preview.closest('section') : null;
-      const optionsPanel = options ? options.closest('section') : null;
-      const pr = rect(previewPanel);
-      const or = rect(optionsPanel);
-      const lr = rect(list);
-      const dr = rect(drop);
-      const ar = rect(action);
-      return {
-        previewLeftOfOptions: Boolean(pr && or && pr.right <= or.left + 1),
-        previewBelowList: Boolean(pr && lr && pr.top >= lr.bottom - 1),
-        dropAboveList: Boolean(dr && lr && dr.bottom <= lr.top + 1),
-        gridTwoColumns: Boolean(pr && or && Math.abs(pr.top - (dr ? dr.top : pr.top)) < 400),
-        actionInViewport: Boolean(ar && ar.top >= 0 && ar.bottom <= window.innerHeight + 1),
-        optionsInViewport: Boolean(or && or.top >= 0 && or.top <= window.innerHeight),
-        actionBottom: ar ? Math.round(ar.bottom) : null,
-        viewportHeight: window.innerHeight,
-        optionsTop: or ? Math.round(or.top) : null,
-      };
+      label?.querySelector('input')?.click();
     })()
-  `)) as Record<string, unknown>;
+  `);
+  await wait(400);
+
+  const wide = await measure();
+  const scrollY = (wide['scrollY'] as number) ?? 0;
+  const vp = wide['viewport'] as { width: number; height: number };
+  const p = wide['preview'] as Rect | null;
+  const o = wide['options'] as Rect | null;
+  const ap = wide['actionPanel'] as Rect | null;
+  const r = wide['result'] as Rect | null;
+  const l = wide['list'] as Rect | null;
+  const d = wide['drop'] as Rect | null;
+  const rc = wide['rightColumn'] as Rect | null;
+  const lc = wide['leftColumn'] as Rect | null;
+  const sc = wide['scroll'] as { scrollHeight: number; clientHeight: number; overflowY: string } | null;
+
+  const rightOfList = Boolean(rc && lc && rc['left'] >= lc['right'] - 1 && lc['left'] < rc['left']);
+  const stackOrder = Boolean(p && o && ap && r && p['bottom'] <= o['top'] + 1 && o['bottom'] <= ap['top'] + 1 && ap['bottom'] <= r['top'] + 1);
+  const actionVisible = inView(ap, scrollY, vp.height);
+  const resultVisible = inView(r, scrollY, vp.height);
+  const singlePage = wide['pageScrollable'] === false;
+  const middleScrolls = Boolean(sc && sc.overflowY === 'auto');
+  const actionStays = Boolean(ap && ap['bottom'] <= vp.height + scrollY + 1);
+  const previewContains = (await window.webContents.executeJavaScript(`
+    (() => {
+      const img = document.querySelector('[data-testid="preview-image"]');
+      if (!img) return false;
+      return getComputedStyle(img).objectFit === 'contain' && img.complete && img.naturalWidth > 0;
+    })()
+  `)) as boolean;
+
+  // Scroll isi kolom kanan (tengah) lalu pastikan tombol aksi tetap di tempatnya.
+  const scrollMiddle = (await window.webContents.executeJavaScript(`
+    (() => {
+      const node = document.querySelector('[data-testid="options-scroll"]');
+      if (!node) return null;
+      node.scrollTop = node.scrollHeight;
+      const b = node.getBoundingClientRect();
+      return { scrollTop: node.scrollTop, bottom: Math.round(b.bottom), scrollable: node.scrollHeight > node.clientHeight + 1 };
+    })()
+  `)) as { scrollTop: number; bottom: number; scrollable: boolean } | null;
+  const afterMiddleScroll = await measure();
 
   await capturePainted(window, 'phase2-layout-1280.png');
+
+  // 2b) Setelah proses selesai: Hasil tetap terlihat, halaman tetap satu layar, Simpan bisa dijangkau.
+  await window.webContents.executeJavaScript(`
+    (() => {
+      const label = Array.from(document.querySelectorAll('label')).find((node) =>
+        (node.textContent || '').trim() === 'Tanpa resize',
+      );
+      label?.querySelector('input')?.click();
+    })()
+  `);
+  await wait(200);
+  await window.webContents.executeJavaScript(clickByText('button', 'Ubah format'));
+  const done1280 = await waitForText(window, 'Siap disimpan', 30_000);
+  await wait(400);
+  const withResult = await measure();
+  const wrScroll = (withResult['scrollY'] as number) ?? 0;
+  const wrVp = withResult['viewport'] as { width: number; height: number };
+  const wrResult = withResult['result'] as Rect | null;
+  const saveVisible = (await window.webContents.executeJavaScript(`
+    (() => {
+      const button = Array.from(document.querySelectorAll('button')).find((node) =>
+        (node.textContent || '').trim() === 'Simpan',
+      );
+      if (!button) return false;
+      const box = document.getElementById('root');
+      const resultBox = document.querySelector('[data-testid="result-panel"]');
+      if (!resultBox) return false;
+      resultBox.scrollTop = resultBox.scrollHeight;
+      const b = button.getBoundingClientRect();
+      return b.top >= 0 && b.bottom <= window.innerHeight + 1 && Boolean(box);
+    })()
+  `)) as boolean;
+  await capturePainted(window, 'phase2-layout-1280-result.png');
+  const resultVisibleAfter = inView(wrResult, wrScroll, wrVp.height);
+  const stillSinglePage = withResult['pageScrollable'] === false;
+  await window.webContents.executeJavaScript(`
+    (() => {
+      const box = document.querySelector('[data-testid="result-panel"]');
+      if (box) box.scrollTop = 0;
+      const options = document.querySelector('[data-testid="options-scroll"]');
+      if (options) options.scrollTop = 0;
+    })()
+  `);
+
+  // 3) Gabung PDF 1280x800: grid di kolom kiri; klik halaman tidak menggeser scroll.
+  await goHome(window);
+  await window.webContents.executeJavaScript(clickByText('button', 'Gabung PDF'));
+  await wait(400);
+  await pickPaths(window, [fixtures.pdfThreePages, fixtures.pdfTwoPages]);
+  await waitForText(window, 'dua.pdf', 5000);
+  await waitForCondition(
+    window,
+    'document.querySelectorAll(\'li[data-page-key] img[data-testid="page-thumb"]\').length === 5',
+    30_000,
+  );
+  const gridBefore = await measure();
+  const clicked = (await window.webContents.executeJavaScript(`
+    (() => {
+      const button = Array.from(document.querySelectorAll('button')).find(
+        (node) => node.getAttribute('aria-label') === 'Pilih halaman 2 dua.pdf',
+      );
+      button?.scrollIntoView({ block: 'center' });
+      button?.click();
+      return Boolean(button);
+    })()
+  `)) as boolean;
+  await waitForText(window, 'Halaman 2 dari dua.pdf', 10_000);
+  const gridAfter = await measure();
+  const captionSwapped = (await window.webContents.executeJavaScript(
+    "document.body.innerText.includes('Halaman 2 dari dua.pdf')",
+  )) as boolean;
+  const scrollStable = (gridBefore['scrollY'] as number) === (gridAfter['scrollY'] as number);
+  const previewInRight = Boolean(
+    (gridBefore['preview'] as Rect | null) && (gridBefore['rightColumn'] as Rect | null) &&
+      (gridBefore['preview'] as Rect)['left'] >= (gridBefore['rightColumn'] as Rect)['left'] - 1,
+  );
+  const gridInLeft = Boolean(
+    (gridBefore['grid'] as Rect | null) && (gridBefore['leftColumn'] as Rect | null) &&
+      (gridBefore['grid'] as Rect)['right'] <= (gridBefore['leftColumn'] as Rect)['right'] + 1,
+  );
+
+  // 4) Layar lebar 1600x1000: pratinjau ikut tinggi jendela, aksi tetap terlihat.
+  window.setContentSize(1600, 1000);
+  await wait(500);
+  const wideBig = await measure();
+  const bigP = wideBig['preview'] as Rect | null;
+  const bigA = wideBig['actionPanel'] as Rect | null;
+  const bigVp = wideBig['viewport'] as { width: number; height: number };
+  const bigScrollY = (wideBig['scrollY'] as number) ?? 0;
+  await capturePainted(window, 'phase2-layout-wide.png');
+
+  // 5) Jendela sempit 900x900 (< 1024): satu kolom, urutan lama.
+  await goHome(window);
+  window.setContentSize(900, 900);
+  await wait(400);
+  await window.webContents.executeJavaScript(clickByText('button', 'Gabung PDF'));
+  await wait(400);
+  await pickPaths(window, [fixtures.pdfThreePages]);
+  await waitForText(window, 'tiga.pdf', 5000);
+  await waitForCondition(
+    window,
+    'document.querySelectorAll(\'li[data-page-key] img[data-testid="page-thumb"]\').length === 3',
+    30_000,
+  );
+  const narrow = await measure();
+  const nDrop = narrow['drop'] as Rect | null;
+  const nList = narrow['list'] as Rect | null;
+  const nGrid = narrow['grid'] as Rect | null;
+  const nP = narrow['preview'] as Rect | null;
+  const nA = narrow['actionPanel'] as Rect | null;
+  const nR = narrow['result'] as Rect | null;
+  const narrowOrder = Boolean(
+    nDrop && nList && nGrid && nP && nA && nR &&
+      nDrop['bottom'] <= nList['top'] + 1 &&
+      nList['bottom'] <= nGrid['top'] + 1 &&
+      nGrid['bottom'] <= nP['top'] + 1 &&
+      nP['bottom'] <= nA['top'] + 1 &&
+      nA['bottom'] <= nR['top'] + 1,
+  );
+  const narrowSingleColumn = Boolean(
+    nDrop && nP && nDrop['left'] <= nP['left'] + 1 && nDrop['right'] <= nP['right'] + 1 && nDrop['width'] >= nP['width'] - 40,
+  );
+  const narrowOverflow = (await window.webContents.executeJavaScript(
+    'document.documentElement.scrollWidth > document.documentElement.clientWidth + 1',
+  )) as boolean;
+  await capturePainted(window, 'phase2-layout-narrow.png');
+
   window.setContentSize(originalBounds.width, originalBounds.height);
   await wait(300);
   await goHome(window);
@@ -1164,12 +1364,55 @@ async function gateLayout1280(
       home['cards'] === 8 &&
       home['fourColumns'] === true &&
       home['overflow'] === false &&
-      toolLayout['previewLeftOfOptions'] === true &&
-      toolLayout['previewBelowList'] === true &&
-      toolLayout['dropAboveList'] === true &&
-      toolLayout['actionInViewport'] === true,
+      rightOfList &&
+      Boolean(d && l && d['bottom'] <= l['top'] + 1) &&
+      stackOrder &&
+      actionVisible &&
+      resultVisible &&
+      singlePage &&
+      middleScrolls &&
+      actionStays &&
+      previewContains &&
+      clicked === true &&
+      captionSwapped === true &&
+      scrollStable &&
+      previewInRight &&
+      gridInLeft &&
+      Boolean(bigP && bigA && bigP['height'] > (p ? p['height'] : 0)) &&
+      inView(bigA, bigScrollY, bigVp.height) &&
+      narrowOrder &&
+      narrowSingleColumn &&
+      narrowOverflow === false &&
+      done1280 === true &&
+      resultVisibleAfter &&
+      saveVisible &&
+      stillSinglePage,
     home,
-    tool: toolLayout,
+    done1280,
+    resultVisibleAfter,
+    saveVisible,
+    stillSinglePage,
+    wide,
+    middleScroll: scrollMiddle,
+    actionAfterMiddleScroll: afterMiddleScroll['action'],
+    rightOfList,
+    stackOrder,
+    actionVisible,
+    resultVisible,
+    singlePage,
+    middleScrolls,
+    actionStays,
+    previewContains,
+    clicked,
+    captionSwapped,
+    scrollStable,
+    previewInRight,
+    gridInLeft,
+    previewHeight1280: p ? Math.round(p['height']) : null,
+    previewHeight1600: bigP ? Math.round(bigP['height']) : null,
+    narrowOrder,
+    narrowSingleColumn,
+    narrowOverflow,
   };
 }
 

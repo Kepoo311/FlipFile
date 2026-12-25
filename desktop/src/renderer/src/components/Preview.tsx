@@ -74,8 +74,10 @@ export function Preview({ file, pdfPage = null, rotation = 0 }: PreviewProps): R
   const caption = pdf ? `Halaman ${pdf.page} dari ${pdf.fileName}` : null;
   const rotationCaption = imageRotation === 0 ? null : `Diputar ${imageRotation}°`;
 
+  const boxHeight = 'h-[clamp(140px,28vh,520px)]';
+
   return (
-    <section className="flex min-h-[240px] flex-col gap-2 rounded-lg border border-outline-variant bg-surface-low p-4">
+    <section className="flex flex-col gap-2 rounded-lg border border-outline-variant bg-surface-low p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h3 className="flex items-center gap-2 text-title-md font-semibold text-on-surface">
           <Icon name="image" size={18} className="text-primary" />
@@ -89,15 +91,23 @@ export function Preview({ file, pdfPage = null, rotation = 0 }: PreviewProps): R
       {!file && <p className="text-body-md text-on-surface-variant">Belum ada file dipilih.</p>}
 
       {file && file.kind !== 'pdf' && state.status === 'loading' && (
-        <p className="text-body-md text-on-surface-variant">Memuat pratinjau…</p>
+        <div
+          className={`flex ${boxHeight} items-center justify-center rounded-md border border-outline-variant bg-surface-container`}
+        >
+          <p className="text-body-md text-on-surface-variant">Memuat pratinjau…</p>
+        </div>
       )}
       {file && file.kind !== 'pdf' && state.status === 'error' && (
-        <p className="text-body-md text-on-surface-variant">{state.message}</p>
+        <div
+          className={`flex ${boxHeight} items-center justify-center rounded-md border border-outline-variant bg-surface-container px-4`}
+        >
+          <p className="text-center text-body-md text-on-surface-variant">{state.message}</p>
+        </div>
       )}
       {file && file.kind !== 'pdf' && state.status === 'ready' && (
         <div
           data-testid="preview-box"
-          className="flex h-[240px] items-center justify-center overflow-hidden rounded-md border border-outline-variant p-2"
+          className={`flex ${boxHeight} items-center justify-center overflow-hidden rounded-md border border-outline-variant p-2`}
           style={{
             backgroundImage:
               'repeating-conic-gradient(rgba(148, 163, 184, 0.16) 0% 25%, transparent 0% 50%)',
@@ -126,22 +136,34 @@ export function Preview({ file, pdfPage = null, rotation = 0 }: PreviewProps): R
       )}
 
       {file && file.kind === 'pdf' && !pdf && (
-        <p className="text-body-md text-on-surface-variant">
-          Pilih halaman di daftar halaman untuk melihat pratinjaunya.
-        </p>
+        <div
+          className={`flex ${boxHeight} items-center justify-center rounded-md border border-outline-variant bg-surface-container px-4`}
+        >
+          <p className="text-center text-body-md text-on-surface-variant">
+            Pilih halaman di daftar halaman untuk melihat pratinjaunya.
+          </p>
+        </div>
       )}
 
       {file && pdf && thumbnail.status === 'loading' && (
-        <p className="text-body-md text-on-surface-variant">Memuat halaman {pdf.page}…</p>
+        <div
+          className={`flex ${boxHeight} items-center justify-center rounded-md border border-outline-variant bg-surface-container`}
+        >
+          <p className="text-body-md text-on-surface-variant">Memuat halaman {pdf.page}…</p>
+        </div>
       )}
       {file && pdf && thumbnail.status === 'error' && (
-        <p className="text-body-md text-on-surface-variant">Halaman ini gagal dirender.</p>
+        <div
+          className={`flex ${boxHeight} items-center justify-center rounded-md border border-outline-variant bg-surface-container px-4`}
+        >
+          <p className="text-center text-body-md text-on-surface-variant">Halaman ini gagal dirender.</p>
+        </div>
       )}
       {file && pdf && thumbnail.status === 'ready' && (
         <div
           data-testid="preview-box"
           data-pdf="true"
-          className="flex h-[240px] items-center justify-center overflow-hidden rounded-md border border-outline-variant bg-white p-2"
+          className={`flex ${boxHeight} items-center justify-center overflow-hidden rounded-md border border-outline-variant bg-white p-2`}
         >
           <img
             data-testid="preview-pdf-image"

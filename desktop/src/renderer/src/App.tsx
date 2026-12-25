@@ -475,8 +475,8 @@ export function App(): ReactNode {
   const processLabel = tool.id === 'pdf-to-image' ? 'Ekspor gambar' : tool.actionLabel;
 
   return (
-    <main className="mx-auto flex min-h-full w-full max-w-[1280px] flex-col gap-4 px-6 py-6">
-      <header className="flex flex-wrap items-center justify-between gap-4">
+    <main className="mx-auto flex min-h-full w-full max-w-[1280px] flex-col gap-4 px-6 py-6 lg:h-screen lg:min-h-0 lg:overflow-hidden">
+      <header className="flex shrink-0 flex-wrap items-center justify-between gap-4">
         <div className="flex min-w-0 flex-wrap items-center gap-4">
           <button
             type="button"
@@ -497,8 +497,8 @@ export function App(): ReactNode {
         </div>
       </header>
 
-      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
-        <div className="flex min-w-0 flex-col gap-4 lg:col-span-7">
+      <div className="grid grid-cols-1 items-start gap-6 lg:min-h-0 lg:flex-1 lg:grid-cols-12 lg:items-stretch lg:grid-rows-1">
+        <div data-testid="left-column" className="flex min-w-0 flex-col gap-4 lg:col-span-7 lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain lg:pr-1">
           <DropZone
             onPaths={handlePaths}
             acceptText={acceptTextFor(tool.accepts, tool.multiple)}
@@ -532,25 +532,28 @@ export function App(): ReactNode {
               onChange={(next) => setEntries([...next])}
             />
           )}
-
-          <Preview
-            file={selectedFile}
-            rotation={selectedFile ? (rotations[selectedFile.id] ?? 0) : 0}
-            pdfPage={
-              selectedEntry
-                ? {
-                    fileId: selectedEntry.fileId,
-                    page: selectedEntry.page,
-                    rotation: selectedEntry.rotation,
-                    deleted: selectedEntry.deleted,
-                    fileName: selectedEntry.fileName,
-                  }
-                : null
-            }
-          />
         </div>
 
-        <aside className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-6 lg:col-span-5">
+        <aside data-testid="right-column" className="flex min-w-0 flex-col gap-4 lg:col-span-5 lg:min-h-0 lg:overflow-hidden">
+          <div data-testid="preview-panel" className="shrink-0">
+            <Preview
+              file={selectedFile}
+              rotation={selectedFile ? (rotations[selectedFile.id] ?? 0) : 0}
+              pdfPage={
+                selectedEntry
+                  ? {
+                      fileId: selectedEntry.fileId,
+                      page: selectedEntry.page,
+                      rotation: selectedEntry.rotation,
+                      deleted: selectedEntry.deleted,
+                      fileName: selectedEntry.fileName,
+                    }
+                  : null
+              }
+            />
+          </div>
+
+          <div data-testid="options-scroll" className="relative min-h-0 flex-col gap-4 lg:flex lg:flex-1 lg:overflow-y-auto lg:overscroll-contain lg:pr-1">
           {isImageTool && (
             <ImageOptionsPanel
               tool={tool.id}
@@ -663,8 +666,9 @@ export function App(): ReactNode {
               </label>
             </section>
           )}
+          </div>
 
-          <div className={panelClass}>
+          <div data-testid="action-panel" className="flex flex-col gap-2 rounded-lg border border-outline-variant bg-surface-low p-4 lg:shrink-0">
             <button
               type="button"
               onClick={() => void handleProcess()}
@@ -701,19 +705,21 @@ export function App(): ReactNode {
             )}
           </div>
 
-          <ResultPanel
-            summary={summary}
-            save={save}
-            saving={saving}
-            onSave={() => void handleSave()}
-            onReveal={() => void handleReveal()}
-            onReset={() => void handleReset()}
-            onRetryFailed={() => void handleRetryFailed()}
-          />
+          <div data-testid="result-panel" className="min-h-0 lg:max-h-[36vh] lg:shrink lg:overflow-y-auto">
+            <ResultPanel
+              summary={summary}
+              save={save}
+              saving={saving}
+              onSave={() => void handleSave()}
+              onReveal={() => void handleReveal()}
+              onReset={() => void handleReset()}
+              onRetryFailed={() => void handleRetryFailed()}
+            />
+          </div>
         </aside>
       </div>
 
-      <footer className="mt-auto flex flex-wrap items-center gap-2 border-t border-outline-variant pt-3 font-mono text-mono-sm font-medium text-on-surface-variant">
+      <footer className="mt-auto flex shrink-0 flex-wrap items-center gap-2 border-t border-outline-variant pt-3 font-mono text-mono-sm font-medium text-on-surface-variant">
         <span>{window.flipfile?.identity?.id ?? 'app.flipfile.converter'}</span>
         <span aria-hidden="true">·</span>
         <span>

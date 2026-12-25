@@ -96,7 +96,7 @@ export function ImageOptionsPanel({
   const problem = imageOptionsProblem(state);
 
   return (
-    <section className="flex flex-col gap-4 rounded-lg border border-outline-variant bg-surface-low p-6">
+    <section className="relative flex flex-col gap-4 rounded-lg border border-outline-variant bg-surface-low p-6">
       <h3 className="flex items-center gap-2 text-title-lg font-semibold text-on-surface">
         <Icon name="sliders-horizontal" size={18} className="text-primary" />
         Opsi
