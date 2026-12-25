@@ -33,11 +33,12 @@ class PdfProbeModule : Module() {
           val pageNumber = (request["page"] as? Number)?.toInt() ?: continue
           val rotation = (request["rotation"] as? Number)?.toInt() ?: 0
           val width = (request["width"] as? Number)?.toInt() ?: targetWidth
+          val scale = (request["scale"] as? Number)?.toFloat()
           val index = pageNumber - 1
           if (index < 0 || index >= renderer.pageCount) {
             throw IllegalArgumentException("PAGE_OUT_OF_RANGE $pageNumber/${renderer.pageCount}")
           }
-          pages.add(renderPageFile(renderer, index, rotation, width, format, dir))
+          pages.add(renderPageFile(renderer, index, rotation, width, scale, format, dir))
         }
         result["ok"] = true
         result["pageCount"] = renderer.pageCount
@@ -194,10 +195,12 @@ class PdfProbeModule : Module() {
     return "$name: $message"
   }
 
-  private fun renderBitmap(renderer: PdfRenderer, index: Int, rotation: Int, targetWidth: Int): Bitmap {
+  private fun renderBitmap(renderer: PdfRenderer, index: Int, rotation: Int, targetWidth: Int, scaleOverride: Float?): Bitmap {
     val page = renderer.openPage(index)
     try {
-      val scale = targetWidth.toFloat() / page.width.coerceAtLeast(1)
+      // `scaleOverride` = piksel per poin PDF (sama dengan semantik desktop:
+      // 1× = 1 px/poin, 2× = 144 dpi, 3× = 216 dpi). Tanpa itu, pakai lebar target.
+      val scale = scaleOverride ?: (targetWidth.toFloat() / page.width.coerceAtLeast(1))
       val normalized = ((rotation % 360) + 360) % 360
       val widthPx = Math.round(page.width * scale)
       val heightPx = Math.round(page.height * scale)
@@ -235,12 +238,13 @@ class PdfProbeModule : Module() {
     index: Int,
     rotation: Int,
     targetWidth: Int,
+    scaleOverride: Float?,
     format: String,
     outDir: File,
   ): Map<String, Any?> {
     val started = System.currentTimeMillis()
     val normalized = ((rotation % 360) + 360) % 360
-    val bitmap = renderBitmap(renderer, index, rotation, targetWidth)
+    val bitmap = renderBitmap(renderer, index, rotation, targetWidth, scaleOverride)
     try {
       val ext = if (format == "png") "png" else "jpeg"
       val compressFormat = if (format == "png") Bitmap.CompressFormat.PNG else Bitmap.CompressFormat.JPEG
@@ -268,7 +272,7 @@ class PdfProbeModule : Module() {
   private fun renderPage(renderer: PdfRenderer, index: Int, rotation: Int, targetWidth: Int): Map<String, Any?> {
     val started = System.currentTimeMillis()
     val normalized = ((rotation % 360) + 360) % 360
-    val bitmap = renderBitmap(renderer, index, rotation, targetWidth)
+    val bitmap = renderBitmap(renderer, index, rotation, targetWidth, null)
     val output = ByteArrayOutputStream()
     bitmap.compress(Bitmap.CompressFormat.JPEG, 82, output)
     val jpegBytes = output.toByteArray()

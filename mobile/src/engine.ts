@@ -297,6 +297,7 @@ async function runPdfToImage(
   pageCount: number,
   range: string | undefined,
   format: 'png' | 'jpeg' = 'jpeg',
+  scale = 1,
 ): Promise<{ outputs: ProcessOutput[]; failures: ProcessFailure[] }> {
   const parsed = range
     ? parsePageRange(range, pageCount)
@@ -306,7 +307,7 @@ async function runPdfToImage(
     return { outputs: [], failures: [{ name: 'ekspor', code: 'BAD_RANGE' }] };
   }
 
-  const requests = parsed.value.map((p) => ({ page: p, rotation: 0, width: 1080 }));
+  const requests = parsed.value.map((p) => ({ page: p, rotation: 0, width: 1080, scale }));
   const outDir = joinCacheDir('pdf-export');
   const rendered = await renderPdfToFiles(uri, requests, 1080, format, outDir);
   if (!rendered.ok) {
@@ -361,6 +362,8 @@ export type ProcessRequest =
       pageEdits?: readonly PageEdit[];
       pdfRange?: string;
       pdfFormat?: 'png' | 'jpeg';
+      /** Skala raster PDF ke Gambar: 1 = 72 dpi, 2 = 144 dpi, 3 = 216 dpi. */
+      pdfScale?: 1 | 2 | 3;
     };
 
 export async function runProcess(
@@ -443,7 +446,13 @@ export async function runProcess(
     if (request.entries.length === 0) return { ok: false, outputs: [], failures: [{ name: 'ekspor', code: 'INVALID_INPUT' }], canceled: false };
     const first = request.entries[0];
     if (!first) return { ok: false, outputs: [], failures: [{ name: 'ekspor', code: 'INVALID_INPUT' }], canceled: false };
-    const result = await runPdfToImage(first.cacheUri, first.item.pageCount ?? 1, request.pdfRange, request.pdfFormat ?? 'jpeg');
+    const result = await runPdfToImage(
+      first.cacheUri,
+      first.item.pageCount ?? 1,
+      request.pdfRange,
+      request.pdfFormat ?? 'jpeg',
+      request.pdfScale ?? 1,
+    );
     return { ok: result.outputs.length > 0, outputs: result.outputs, failures: result.failures , canceled: false };
   }
 

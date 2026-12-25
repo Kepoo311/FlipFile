@@ -2,12 +2,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   BackHandler,
   Image,
+  Keyboard,
   Modal,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
   TextInput,
+  useWindowDimensions,
   View,
 } from 'react-native';
 
@@ -231,6 +233,7 @@ export function ToolScreen({
     background: '#FFFFFF',
   });
   const [pdfFormat, setPdfFormat] = useState<'png' | 'jpeg'>('jpeg');
+  const [pdfScale, setPdfScale] = useState<1 | 2 | 3>(1);
   const [range, setRange] = useState('');
   const [splitMode, setSplitMode] = useState<'perPage' | 'extract'>('perPage');
   const [rotations, setRotations] = useState<Record<string, 0 | 90 | 180 | 270>>({});
@@ -591,6 +594,7 @@ export function ToolScreen({
             entries,
             pdfRange: range.trim() || (kept.length > 0 ? compactRange(kept) : undefined),
             pdfFormat,
+            pdfScale,
           });
         } else {
           result = { ok: false, outputs: [], failures: [], canceled: false };
@@ -635,7 +639,7 @@ export function ToolScreen({
         flushPendingCleanup();
       }
     },
-    [canRun, tool, choice, splitMode, range, pageEntries, pdfFormat, rotations, autoName, outputs.length, setBusyFlag, flushPendingCleanup],
+    [canRun, tool, choice, splitMode, range, pageEntries, pdfFormat, pdfScale, rotations, autoName, outputs.length, setBusyFlag, flushPendingCleanup],
   );
 
   const handleRun = useCallback(() => {
@@ -732,6 +736,31 @@ export function ToolScreen({
   }, []);
 
   const [sheetOpen, setSheetOpen] = useState(false);
+  // Android edge-to-edge tidak mengecilkan jendela saat keyboard muncul; bottom
+  // sheet digeser sebesar tinggi keyboard agar kolom input tidak tertutup.
+  const [keyboardHeight, setKeyboardHeight] = useState(0);
+  const { height: windowHeight } = useWindowDimensions();
+  // Sisakan ruang untuk status bar/judul layar agar sheet tidak terpotong di atas
+  // saat keyboard menekan sheet dari bawah.
+  const sheetMaxHeight = Math.max(
+    240,
+    Math.min(windowHeight * 0.85, windowHeight - keyboardHeight - 96),
+  );
+
+  useEffect(() => {
+    if (!sheetOpen) {
+      setKeyboardHeight(0);
+      return;
+    }
+    const show = Keyboard.addListener('keyboardDidShow', (event) => {
+      setKeyboardHeight(event.endCoordinates.height);
+    });
+    const hide = Keyboard.addListener('keyboardDidHide', () => setKeyboardHeight(0));
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, [sheetOpen]);
 
   return (
     <View style={[styles.screen, { backgroundColor: palette.surface }]}>
@@ -1231,10 +1260,15 @@ export function ToolScreen({
             onPress={() => setSheetOpen(false)}
             accessibilityLabel="Tutup opsi"
           />
+          <View style={[styles.sheetKeyboardWrap, { paddingBottom: keyboardHeight }]}>
           <View
             style={[
               styles.sheet,
-              { backgroundColor: palette.surfaceLow, borderColor: palette.outlineVariant },
+              {
+                backgroundColor: palette.surfaceLow,
+                borderColor: palette.outlineVariant,
+                maxHeight: sheetMaxHeight,
+              },
             ]}
           >
             <View style={styles.sheetHeader}>
@@ -1434,6 +1468,17 @@ export function ToolScreen({
                   />
                 ))}
               </View>
+              <View style={styles.chipRow}>
+                {([1, 2, 3] as const).map((s) => (
+                  <Chip
+                    key={s}
+                    label={`${s}× (${s * 72} dpi)`}
+                    active={pdfScale === s}
+                    palette={palette}
+                    onPress={() => setPdfScale(s)}
+                  />
+                ))}
+              </View>
               <Field
                 label="Halaman (kosong = semua), mis. 1-3, 5"
                 value={range}
@@ -1451,6 +1496,7 @@ export function ToolScreen({
           ) : null}
               </View>
             </ScrollView>
+          </View>
           </View>
         </View>
       </Modal>
@@ -1844,6 +1890,9 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'flex-end',
   },
+  sheetKeyboardWrap: {
+    width: '100%',
+  },
   sheetBackdrop: {
     ...StyleSheet.absoluteFill,
   },
@@ -1851,7 +1900,6 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
     borderWidth: 1,
-    maxHeight: '85%',
     paddingBottom: 24,
   },
 

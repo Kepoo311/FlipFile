@@ -1,6 +1,6 @@
 import { requireOptionalNativeModule } from 'expo';
 
-export type NativeRenderRequest = { page: number; rotation: number; width: number };
+export type NativeRenderRequest = { page: number; rotation: number; width: number; scale?: number };
 
 export type NativePage = {
   page: number;
