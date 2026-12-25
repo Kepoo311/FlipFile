@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  BackHandler,
   Image,
   Pressable,
   ScrollView,
@@ -29,6 +30,7 @@ import { PageGrid, usePdfThumbs } from './PageGrid';
 import { Preview } from './Preview';
 import { compactRange } from './services/page-range';
 import { cleanupAppCacheNative } from './services/cache-store';
+import { backDecision, shouldDeferCleanup } from './services/back-guard';
 import { lockedCustomSize } from './services/resize-plan';
 import { targetMaxBytes } from './services/target-bytes';
 import { sizeComparison } from './services/result-summary';
@@ -195,6 +197,18 @@ export function ToolScreen({
   const [autoName, setAutoName] = useState(false);
   const cancelRef = useRef({ canceled: false });
   const namePlanRef = useRef<Record<string, string>>({});
+  // Status job/simpan untuk penjaga Kembali (F-19) dan penundaan cleanup.
+  const jobStateRef = useRef({ busy: false, saving: false });
+  const pendingCleanupRef = useRef(false);
+  const mountedRef = useRef(true);
+  const setBusyFlag = useCallback((value: boolean) => {
+    jobStateRef.current.busy = value;
+    setBusy(value);
+  }, []);
+  const setSavingFlag = useCallback((value: boolean) => {
+    jobStateRef.current.saving = value;
+    setSaveBusy(value);
+  }, []);
   const [outputs, setOutputs] = useState<ProcessOutput[]>([]);
   const [failures, setFailures] = useState<ProcessFailure[]>([]);
   const [saveDir, setSaveDir] = useState<string | null>(null);
@@ -290,7 +304,14 @@ export function ToolScreen({
   );
 
   useEffect(() => {
+    mountedRef.current = true;
     return () => {
+      mountedRef.current = false;
+      // F-19: jangan bersihkan cache/registry saat job atau simpan masih aktif.
+      if (shouldDeferCleanup(jobStateRef.current)) {
+        pendingCleanupRef.current = true;
+        return;
+      }
       mobileRegistry.clear();
       clearSaveTarget();
       // Artefak cache milik aplikasi (flatten-*.jpg, ImageManipulator) sudah
@@ -298,6 +319,43 @@ export function ToolScreen({
       cleanupAppCacheNative();
     };
   }, [tool.id]);
+
+  // Selesaikan pembersihan yang tertunda setelah job/simpan berakhir.
+  const flushPendingCleanup = useCallback(() => {
+    if (!pendingCleanupRef.current || mountedRef.current) return;
+    if (shouldDeferCleanup(jobStateRef.current)) return;
+    pendingCleanupRef.current = false;
+    mobileRegistry.clear();
+    clearSaveTarget();
+    cleanupAppCacheNative();
+  }, []);
+
+  // Penjaga tombol Kembali (F-19): selama proses/simpan berjalan, tombol
+  // ← Kembali dan tombol back Android tidak menutup layar; tampilkan pesan.
+  // "tekan Batal" hanya disertakan untuk alat yang benar-benar punya tombol Batal
+  // (batch gambar: tombol dirender saat `busy && isImageBatch`).
+  const onBackRef = useRef(onBack);
+  onBackRef.current = onBack;
+  const cancellableRef = useRef(false);
+  const handleBack = useCallback(() => {
+    const decision = backDecision({
+      ...jobStateRef.current,
+      cancellable: cancellableRef.current,
+    });
+    if (decision.allow) {
+      onBackRef.current();
+      return;
+    }
+    if (decision.message) setMessage(decision.message);
+  }, []);
+
+  useEffect(() => {
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      handleBack();
+      return true;
+    });
+    return () => subscription.remove();
+  }, [handleBack]);
 
   const refresh = useCallback(() => {
     const list = mobileRegistry.list();
@@ -311,7 +369,7 @@ export function ToolScreen({
 
   const handlePick = useCallback(async () => {
     if (busy) return;
-    setBusy(true);
+    setBusyFlag(true);
     setMessage(null);
     setOutputs([]);
     setFailures([]);
@@ -332,9 +390,10 @@ export function ToolScreen({
         setMessage('Tidak ada file yang ditambahkan.');
       }
     } finally {
-      setBusy(false);
+      setBusyFlag(false);
+      flushPendingCleanup();
     }
-  }, [busy, tool, refresh]);
+  }, [busy, tool, refresh, setBusyFlag, flushPendingCleanup]);
 
   const handleRemove = useCallback(
     (id: string) => {
@@ -380,6 +439,7 @@ export function ToolScreen({
   const reorderable = tool.id === 'image-to-pdf' || tool.id === 'merge';
   const isImageBatch =
     tool.id === 'convert' || tool.id === 'compress' || tool.id === 'resize';
+  cancellableRef.current = isImageBatch;
   const sizeLine = sizeComparison(outputs);
 
   const handleWidthChange = useCallback(
@@ -428,7 +488,7 @@ export function ToolScreen({
         setSaveMessage(null);
         namePlanRef.current = {};
       }
-      setBusy(true);
+      setBusyFlag(true);
       setMessage(null);
       cancelRef.current = { canceled: false };
       setProgress('Memproses…');
@@ -567,11 +627,12 @@ export function ToolScreen({
       } catch {
         setMessage('Proses gagal. Coba lagi.');
       } finally {
-        setBusy(false);
+        setBusyFlag(false);
         setProgress(null);
+        flushPendingCleanup();
       }
     },
-    [canRun, tool, choice, splitMode, range, pageEntries, pdfFormat, rotations, autoName, outputs.length],
+    [canRun, tool, choice, splitMode, range, pageEntries, pdfFormat, rotations, autoName, outputs.length, setBusyFlag, flushPendingCleanup],
   );
 
   const handleRun = useCallback(() => {
@@ -614,7 +675,7 @@ export function ToolScreen({
   const handleSaveAll = useCallback(async () => {
     const dir = currentSaveTarget();
     if (!dir || saveBusy) return;
-    setSaveBusy(true);
+    setSavingFlag(true);
     setSaveMessage(null);
     const nextSaved: Record<string, string> = {};
     let okCount = 0;
@@ -650,8 +711,9 @@ export function ToolScreen({
           ? `${okCount} file tersimpan, ${failed} gagal. ${failureReason} Hasil tetap ada di cache aplikasi.`
           : `${okCount} file tersimpan, ${failed} gagal. Hasil tetap ada di cache aplikasi.`,
     );
-    setSaveBusy(false);
-  }, [outputs, saveBusy]);
+    setSavingFlag(false);
+    flushPendingCleanup();
+  }, [outputs, saveBusy, setSavingFlag, flushPendingCleanup]);
 
   const handleShare = useCallback(async (output: ProcessOutput) => {
     if (!output.fileUri) {
@@ -670,7 +732,7 @@ export function ToolScreen({
     <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
       <View style={styles.topRow}>
         <Pressable
-          onPress={onBack}
+          onPress={handleBack}
           accessibilityRole="button"
           accessibilityLabel="Kembali ke beranda"
           style={({ pressed }) => [
