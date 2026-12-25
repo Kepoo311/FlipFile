@@ -88,6 +88,14 @@ Fase tambahan atas permintaan pemilik (S009), dikerjakan **sebelum** Fase 3 kare
 
 **Status kandidat per S036 (2026-12-24):** audit F-01…F-18 tuntas. Paket Windows dibangun ulang setelah F-10/F-12/F-14/F-15: installer `release/installer/FlipFile-Setup-0.1.0.exe` 129.109.220 B sha256 `d1cfacbf…51b6`; `smoke:desktop:phase2` 26/26, `smoke:desktop:package` OK, `smoke:desktop:installer` OK, `smoke:desktop:release` OK; F-14 diuji di aplikasi terpaket (E-062). Android: `release/Android/FlipFile-0.1.0.apk` 67.345.369 B sha256 `1c0c2df2…d26c` (memuat F-13), F-13 terbukti di `android36` (E-061). `npm run check` 72 shared / 96 desktop / 42 mobile. G4 tetap PASS; tidak ada publikasi otomatis.
 
+## Fase 5 — Redesain UI mengikuti referensi Stitch (S041)
+
+Acuan: `design-reference/stitch_flipfile_ui_redesign/` + [DESIGN.md](DESIGN.md). Murni tampilan: semua fitur, teks, label, validasi, dan logika tetap. Fitur baru yang disetujui pemilik: tombol ganti tema (#1), thumbnail baris file (#3), bottom sheet Opsi + tombol aksi menempel di Android (#10). Ditunda dan tidak boleh dibuat tampilan tiruannya: #2 seret + saran di Beranda, #4 drag reorder, #5 urutan/putar Ubah Format, #6 ukuran halaman/orientasi Gambar→PDF, #7 WebP otomatis, #8 putar per halaman PDF→Gambar. Alat demo (#9) tidak ditiru.
+
+- [x] **F5.1 Desktop** — `DESIGN.md` (S041), token tema di `desktop/src/renderer/src/styles.css` (satu sumber gelap/terang + fallback sistem), font lokal, `Icon.tsx` Lucide inline, `ThemeToggle`, Beranda, 8 layar alat, Pratinjau pindah ke kolom kiri, kolom kanan sticky. Bukti E-065: `check` 72/96/47, `smoke:desktop` OK, `flow` 13/13, `phase2` **28/28** (`layout1280`, `themeToggle` baru). **Menunggu cek pemilik.**
+- [ ] **F5.2 Android** — menunggu persetujuan pemilik setelah cek desktop: `mobile/src/theme.ts` token sama, font lokal (sebutkan bila perlu `expo-font`), ikon SVG inline, tombol tema (pilihan disimpan), thumbnail baris file, bottom sheet Opsi (semua kontrol tetap) + tombol aksi menempel, Beranda + layar alat sesuai `screen.png` mobile. Uji di `android36` (390×844; target sentuh ≥ 44).
+- [ ] **F5.3 Penutupan** — `smoke:desktop:package` + `smoke:desktop:installer` ulang setelah perubahan tampilan; laporan status sama/berubah per fitur di desktop 1280 dan Android 390; uji unggah/proses/simpan/error 8 alat.
+
 ## Jika terhambat
 
 | Hambatan | Tindakan untuk membuka kembali tugas |
