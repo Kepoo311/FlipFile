@@ -550,6 +550,6 @@ Saat menutup sesi, perbarui juga §1–6 dan checklist `plan.md`. Jika pekerjaan
 - Bukti uji manual pemilik (2026-12-25, HP fisik, APK sha256 `7f4fe3a9…116e`): back saat proses gambar, back saat proses PDF, back saat menyimpan hasil, dan resize — semuanya lulus; tidak ada laporan layar menutup atau hasil hilang saat job berjalan.
 - Tetap **belum diverifikasi** (tidak diuji pemilik): penundaan cleanup F-19 saat komponen di-unmount paksa (hanya unit test `shouldDeferCleanup`); job Gambar ke PDF dengan `noise.png` 38,5 MB; pemisahan uji tombol ← Kembali di layar vs tombol back hardware.
 - `npm run check` tidak dijalankan ulang di sesi ini (tidak ada perubahan kode; terakhir hijau 72 shared / 96 desktop / 47 mobile pada S038).
-- Commit: entri ini dibuat sebelum commit dokumen; hash commit dicatat setelah commit dibuat.
+- Commit: `d4127b6` — `docs(F-19): Selesai (uji manual oleh pemilik) + S039/S040` (hanya `AUDIT_FIXES.md` + `PROJECT_STATE.md`); di-push ke `origin/main` setelah entri ini.
 
 
