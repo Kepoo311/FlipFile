@@ -197,13 +197,13 @@ export function registerIpcHandlers(): void {
         id: string;
         name: string;
         path: string;
-        format: 'png' | 'jpeg';
+        format: 'png' | 'jpeg' | 'webp';
         rotation: 0 | 90 | 180 | 270;
       }[] = [];
       for (const source of sources) {
         const item = getEntryItem(source.id);
         if (!item) return invalid(source.name);
-        if (item.kind !== 'png' && item.kind !== 'jpeg') {
+        if (item.kind !== 'png' && item.kind !== 'jpeg' && item.kind !== 'webp') {
           return {
             outputs: [],
             failures: [{ name: item.name, code: 'UNSUPPORTED' }],

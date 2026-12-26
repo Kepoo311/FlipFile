@@ -94,13 +94,13 @@ Kontras yang sudah dihitung (WCAG 2.1): `on-surface` pada `surface` 17,2:1 (gela
 | Ubah Format | PNG/JPEG/WebP; jika JPEG dan ada alfa, tampilkan latar putih yang bisa diubah. | Ubah format |
 | Kompres Gambar | Kualitas 85 untuk JPEG/WebP atau Target ukuran dengan KB/MB. PNG: hanya opsi yang benar-benar didukung. | Kompres |
 | Ubah Ukuran | 50%, 75%, 1080p atau piksel kustom. Kunci rasio aktif. Tampilkan dimensi hasil. | Ubah ukuran |
-| Gambar ke PDF | Urutan foto (naik/turun per item, urutan daftar = urutan halaman hasil), putar `⟳ 90°` per foto dengan label `Diputar N°` (akumulatif 0/90/180/270, bertahan saat urutan berubah), pratinjau ikut berputar, jumlah halaman. | Buat PDF |
+| Gambar ke PDF | Urutan foto (naik/turun per item, urutan daftar = urutan halaman hasil), putar `⟳ 90°` per foto dengan label `Diputar N°` (akumulatif 0/90/180/270, bertahan saat urutan berubah), pratinjau ikut berputar, jumlah halaman. **WebP diterima langsung** dan ditranscode lokal ke PNG sebelum ditanam ke PDF (alfanya dipertahankan); pengguna tidak perlu mengubah format dulu. | Buat PDF |
 | Gabung PDF | Minimal dua PDF; susun **urutan file** (naik/turun) maupun urutan halaman. | Gabungkan |
 | Pisah PDF | Ekstrak ke satu PDF atau satu file per halaman. “Semua halaman” atau rentang seperti `1-3, 5`. | Pisahkan |
 | Putar & Hapus | Pilih halaman, putar, tandai hapus dan urungkan. Minimal satu halaman tersisa. | Terapkan perubahan |
 | PDF ke Gambar | Semua halaman atau rentang; PNG/JPEG; skala 1×/2×/3×. Tampilkan jumlah file yang akan dibuat. | Ekspor gambar |
 
-Fitur referensi yang **belum disetujui/ditunda** dan tidak boleh dibuat tampilan tiruannya: seret file di Beranda + saran alat otomatis, seret untuk ubah urutan file, urutan & putar di Ubah Format, Ukuran Halaman & Orientasi di Gambar ke PDF, konversi WebP otomatis, putar per halaman PDF ke Gambar. Label yang ada dipertahankan seperti sekarang.
+Fitur referensi yang **belum disetujui/ditunda** dan tidak boleh dibuat tampilan tiruannya: seret file di Beranda + saran alat otomatis, seret untuk ubah urutan file, urutan & putar di Ubah Format, Ukuran Halaman & Orientasi di Gambar ke PDF, putar per halaman PDF ke Gambar. Label yang ada dipertahankan seperti sekarang. (Konversi WebP otomatis di Gambar ke PDF **sudah disetujui dan diimplementasikan** — lihat baris Gambar ke PDF di atas.)
 
 ## 4. Keadaan layar dan teks pemulihan
 

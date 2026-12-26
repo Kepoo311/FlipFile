@@ -32,6 +32,17 @@ async function writeJpeg(name: string, width = 6, height = 4): Promise<string> {
   return path;
 }
 
+async function writeWebp(name: string, width = 12, height = 6): Promise<string> {
+  const buffer = await sharp({
+    create: { width, height, channels: 4, background: { r: 20, g: 180, b: 90, alpha: 1 } },
+  })
+    .webp()
+    .toBuffer();
+  const path = join(dir, name);
+  await writeFile(path, buffer);
+  return path;
+}
+
 async function writePdf(name: string, pngPaths: readonly string[]): Promise<string> {
   const { PDFDocument } = await import('pdf-lib');
   const document = await PDFDocument.create();
@@ -190,6 +201,72 @@ describe('job PDF desktop (C7)', () => {
       [6, 12],
       [6, 12],
       [12, 6],
+    ]);
+  });
+
+  it('menerima WebP dan menormalisasinya sebelum imagesToPdf (fitur #7)', async () => {
+    const webp = await writeWebp('foto.webp', 12, 6);
+    const png = await writePng('foto.png', 8, 8);
+
+    const summary = await runImagesToPdf({
+      images: [
+        { id: 'a', name: 'foto.webp', path: webp, format: 'webp' },
+        { id: 'b', name: 'foto.png', path: png, format: 'png' },
+      ],
+    });
+
+    expect(summary.failures).toEqual([]);
+    const output = summary.outputs[0];
+    expect(output?.name).toBe('gambar.pdf');
+    if (!output) return;
+
+    const { PDFDocument } = await import('pdf-lib');
+    const stored = getOutput(output.id);
+    expect(stored).toBeDefined();
+    if (!stored) return;
+
+    const reopened = await PDFDocument.load(await readFile(stored.filePath), {
+      updateMetadata: false,
+    });
+    const sizes = reopened.getPages().map((page) => {
+      const { width, height } = page.getSize();
+      return [Math.round(width), Math.round(height)];
+    });
+    // WebP 12×6 tetap 12×6: normalisasi ke PNG tidak mengubah dimensi.
+    expect(sizes).toEqual([
+      [12, 6],
+      [8, 8],
+    ]);
+  });
+
+  it('mempertahankan rotasi per gambar untuk input WebP', async () => {
+    const webp = await writeWebp('landscape.webp', 12, 6);
+
+    const summary = await runImagesToPdf({
+      images: [
+        { id: 'a', name: 'landscape.webp', path: webp, format: 'webp', rotation: 90 },
+        { id: 'b', name: 'landscape.webp', path: webp, format: 'webp', rotation: 270 },
+      ],
+    });
+
+    expect(summary.failures).toEqual([]);
+    const output = summary.outputs[0];
+    if (!output) return;
+
+    const { PDFDocument } = await import('pdf-lib');
+    const stored = getOutput(output.id);
+    if (!stored) return;
+
+    const reopened = await PDFDocument.load(await readFile(stored.filePath), {
+      updateMetadata: false,
+    });
+    const sizes = reopened.getPages().map((page) => {
+      const { width, height } = page.getSize();
+      return [Math.round(width), Math.round(height)];
+    });
+    expect(sizes).toEqual([
+      [6, 12],
+      [6, 12],
     ]);
   });
 

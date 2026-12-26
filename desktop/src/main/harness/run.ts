@@ -406,6 +406,7 @@ async function runPhase2Test(window: BrowserWindow): Promise<void> {
     await record('pageReorder', () => gatePageReorder(window, fixtures));
     await record('pdfThumbnails', () => gatePdfThumbnails(window, fixtures));
     await record('imageOrderRotate', () => gateImageOrderRotate(window, fixtures));
+    await record('imageToPdfWebp', () => gateImageToPdfWebp(window, fixtures));
     await record('mergeFileOrder', () => gateMergeFileOrder(window, fixtures));
     await record('saveConflict', () => gateSaveConflict(window, fixtures));
     await record('readBack', () => gateReadBack(window, fixtures));
@@ -856,6 +857,67 @@ function savedAndRotated(pdf: SavedEntry | undefined): boolean {
     second[0] === 40 &&
     second[1] === 60
   );
+}
+
+/**
+ * Fitur #7: WebP diterima langsung di Gambar ke PDF (paritas Android).
+ * Gate memakai klik nyata: pilih `foto.webp` + `kotak.png`, buat PDF, lalu
+ * periksa PDF tersimpan (2 halaman 50×50 WebP dan 60×40 PNG).
+ */
+async function gateImageToPdfWebp(
+  window: BrowserWindow,
+  fixtures: FixturePaths,
+): Promise<Record<string, unknown>> {
+  await goHome(window);
+  await cleanDir(OUT_DIR);
+  await window.webContents.executeJavaScript(clickByText('button', 'Gambar ke PDF'));
+  await wait(400);
+  await pickPaths(window, [fixtures.solidWebp, fixtures.solidPng]);
+  const listed = await waitForText(window, 'foto.webp', 5000);
+
+  const rejected = await window.webContents.executeJavaScript(
+    `document.body.innerText.includes('format tidak didukung')`,
+  );
+
+  const helpText = await window.webContents.executeJavaScript(
+    `document.body.innerText.includes('WebP otomatis dikonversi')`,
+  );
+  const staleHelp = await window.webContents.executeJavaScript(
+    `document.body.innerText.includes('WebP perlu diubah dulu')`,
+  );
+
+  await window.webContents.executeJavaScript(clickByText('button', 'Buat PDF'));
+  const done = await waitForText(window, 'Siap disimpan', 30_000);
+  await chooseFolder(window, OUT_DIR);
+  await waitForText(window, 'Tersimpan di folder', 15_000);
+
+  const files = await inspectDir(OUT_DIR);
+  const pdf = files.find((file) => file.format === 'pdf');
+  const sizes = pdf?.pageSizes ?? [];
+  const first = sizes[0];
+  const second = sizes[1];
+
+  return {
+    ok:
+      listed === true &&
+      rejected === false &&
+      helpText === true &&
+      staleHelp === false &&
+      done === true &&
+      pdf?.name === 'gambar.pdf' &&
+      pdf.pages === 2 &&
+      first !== undefined &&
+      first[0] === 50 &&
+      first[1] === 50 &&
+      second !== undefined &&
+      second[0] === 60 &&
+      second[1] === 40,
+    listed,
+    rejected,
+    helpText,
+    staleHelp,
+    pdf: pdf ?? null,
+  };
 }
 
 async function gateMergeFileOrder(

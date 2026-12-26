@@ -14,6 +14,7 @@ import {
 } from '@flipfile/shared';
 
 import { storeOutput, type OutputItem } from '../outputs';
+import { convertImage } from '../image/convert';
 
 export type PdfSource = { id: string; name: string; path: string };
 
@@ -115,25 +116,46 @@ export type ImagesToPdfRequest = {
     id: string;
     name: string;
     path: string;
-    format: 'png' | 'jpeg';
+    format: 'png' | 'jpeg' | 'webp';
     rotation?: 0 | 90 | 180 | 270;
   }[];
 };
+
+/**
+ * `imagesToPdf` (pdf-lib) hanya mengenal PNG/JPEG. WebP ditranscode lokal dulu
+ * ke PNG — PNG dipilih agar kanal alfa WebP tidak hilang (paritas Android).
+ * PNG/JPEG tidak disentuh sehingga hasil lama tidak berubah.
+ */
+async function normalizeForPdf(
+  image: ImagesToPdfRequest['images'][number],
+): Promise<Result<{ bytes: Uint8Array; format: 'png' | 'jpeg' }>> {
+  let bytes: Uint8Array;
+  try {
+    bytes = new Uint8Array(await readFile(image.path));
+  } catch {
+    return err('NO_ACCESS');
+  }
+  if (image.format !== 'webp') {
+    return ok({ bytes, format: image.format });
+  }
+
+  const transcoded = await convertImage(bytes, { format: 'png' });
+  if (!transcoded.ok) return err(transcoded.code);
+  return ok({ bytes: transcoded.value.bytes, format: 'png' });
+}
 
 export async function runImagesToPdf(request: ImagesToPdfRequest): Promise<PdfSummary> {
   if (request.images.length === 0) return fail('images', 'INVALID_INPUT');
 
   const loaded: { bytes: Uint8Array; format: 'png' | 'jpeg'; rotation?: 0 | 90 | 180 | 270 }[] = [];
   for (const image of request.images) {
-    try {
-      loaded.push({
-        bytes: new Uint8Array(await readFile(image.path)),
-        format: image.format,
-        ...(image.rotation === undefined ? {} : { rotation: image.rotation }),
-      });
-    } catch {
-      return fail(image.name, 'NO_ACCESS');
-    }
+    const normalized = await normalizeForPdf(image);
+    if (!normalized.ok) return fail(image.name, normalized.code);
+    loaded.push({
+      bytes: normalized.value.bytes,
+      format: normalized.value.format,
+      ...(image.rotation === undefined ? {} : { rotation: image.rotation }),
+    });
   }
 
   const pdf = await imagesToPdf(loaded);

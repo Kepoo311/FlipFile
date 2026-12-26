@@ -568,7 +568,7 @@ export function App(): ReactNode {
           {tool.id === 'image-to-pdf' && (
             <p className="rounded-lg border border-outline-variant bg-surface-low p-4 text-body-md text-on-surface-variant">
               Urutan gambar di daftar menjadi urutan halaman PDF. Tombol ⟳ 90° memutar gambar searah jarum
-              jam (akumulatif). WebP perlu diubah dulu ke PNG/JPEG lewat Ubah Format.
+              jam (akumulatif). WebP otomatis dikonversi agar kompatibel dengan standar PDF.
             </p>
           )}
 
