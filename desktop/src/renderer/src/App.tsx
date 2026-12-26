@@ -27,7 +27,7 @@ import { ThemeToggle } from './components/ThemeToggle';
 import { ToolCard } from './components/ToolCard';
 import { buildEntries, pageKey, type PageEntry } from './entries';
 import { defaultOptionsFor, imageOptionsProblem, toImageOptions, type ImageOptionState } from './image-options';
-import { resolvePageSelection } from './pages';
+import { pageRotationMap, resolvePageSelection } from './pages';
 import { releasePdfDocument, resetPdfDocuments } from './pdf-preview';
 import { retryTargets } from '@flipfile/shared';
 
@@ -388,7 +388,13 @@ export function App(): ReactNode {
           setMessage(selection.message);
           return;
         }
-        const rendered = await renderPdfPages(pdf.bytes, selection.pages, renderFormat, renderScale);
+        const rendered = await renderPdfPages(
+          pdf.bytes,
+          selection.pages,
+          renderFormat,
+          renderScale,
+          pageRotationMap(entries),
+        );
         result = await window.flipfile.storeRendered({
           fileId: ids[0] ?? '',
           pages: rendered.pages,
@@ -693,7 +699,7 @@ export function App(): ReactNode {
               entries={entries}
               disabled={formDisabled}
               allowReorder={tool.id === 'merge' || tool.id === 'pdf-to-image'}
-              allowRotate={tool.id === 'rotate-delete'}
+              allowRotate={tool.id === 'rotate-delete' || tool.id === 'pdf-to-image'}
               allowDelete={tool.id === 'rotate-delete' || tool.id === 'pdf-to-image'}
               selectedKey={selectedPageKey}
               onSelect={setSelectedPageKey}

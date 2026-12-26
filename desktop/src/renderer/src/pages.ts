@@ -40,3 +40,16 @@ export function resolvePageSelection(
 
   return { ok: true, pages };
 }
+
+/** Peta rotasi per nomor halaman asli dari entri grid (halaman terhapus diabaikan). */
+export function pageRotationMap(
+  entries: readonly (PageRef & { rotation?: number; deleted?: boolean })[],
+): Record<number, number> {
+  const map: Record<number, number> = {};
+  for (const entry of entries) {
+    if (entry.deleted) continue;
+    const rotation = ((entry.rotation ?? 0) % 360 + 360) % 360;
+    if (rotation !== 0) map[entry.page] = rotation;
+  }
+  return map;
+}

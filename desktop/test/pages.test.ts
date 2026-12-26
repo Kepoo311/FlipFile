@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { resolvePageSelection } from '../src/renderer/src/pages';
+import { pageRotationMap, resolvePageSelection } from '../src/renderer/src/pages';
 
 function entry(page: number, deleted = false): { fileId: string; page: number; deleted: boolean } {
   return { fileId: 'f1', page, deleted };
@@ -55,5 +55,21 @@ describe('resolvePageSelection', () => {
     const result = resolvePageSelection('', [entry(1, true)]);
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.message).toContain('Tidak ada halaman');
+  });
+});
+
+describe('pageRotationMap', () => {
+  it('memetakan rotasi per halaman terpilih dan mengabaikan halaman terhapus', () => {
+    const map = pageRotationMap([
+      { fileId: 'f1', page: 1, rotation: 90 },
+      { fileId: 'f1', page: 2, rotation: 180, deleted: true },
+      { fileId: 'f1', page: 3, rotation: 0 },
+      { fileId: 'f1', page: 4, rotation: 270 },
+    ]);
+    expect(map).toEqual({ 1: 90, 4: 270 });
+  });
+
+  it('kosong bila tidak ada halaman diputar (perilaku lama)', () => {
+    expect(pageRotationMap([{ fileId: 'f1', page: 1, rotation: 0 }])).toEqual({});
   });
 });

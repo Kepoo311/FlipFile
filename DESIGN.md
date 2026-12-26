@@ -98,7 +98,7 @@ Kontras yang sudah dihitung (WCAG 2.1): `on-surface` pada `surface` 17,2:1 (gela
 | Gabung PDF | Minimal dua PDF; susun **urutan file** (naik/turun) maupun urutan halaman. | Gabungkan |
 | Pisah PDF | Ekstrak ke satu PDF atau satu file per halaman. “Semua halaman” atau rentang seperti `1-3, 5`. | Pisahkan |
 | Putar & Hapus | Pilih halaman, putar, tandai hapus dan urungkan. Minimal satu halaman tersisa. | Terapkan perubahan |
-| PDF ke Gambar | Semua halaman atau rentang; PNG/JPEG; skala 1×/2×/3×. Tampilkan jumlah file yang akan dibuat. | Ekspor gambar |
+| PDF ke Gambar | Semua halaman atau rentang; PNG/JPEG; skala 1×/2×/3×; **putar per halaman** lewat tombol Putar di grid (0/90/180/270 — thumbnail, pratinjau, dan file hasil ikut berputar; nama file tetap `halaman_N`). Tampilkan jumlah file yang akan dibuat. | Ekspor gambar |
 
 Fitur referensi yang **belum disetujui/ditunda** dan tidak boleh dibuat tampilan tiruannya: seret file di Beranda + saran alat otomatis, seret untuk ubah urutan file, urutan & putar di Ubah Format, Ukuran Halaman & Orientasi di Gambar ke PDF, putar per halaman PDF ke Gambar. Label yang ada dipertahankan seperti sekarang. (Konversi WebP otomatis di Gambar ke PDF **sudah disetujui dan diimplementasikan** — lihat baris Gambar ke PDF di atas.)
 

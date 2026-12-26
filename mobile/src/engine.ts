@@ -20,6 +20,7 @@ import { renderPdfToFiles } from '../modules/pdf-native';
 import type { CachedEntry } from './services/file-registry';
 import { diskErrorCode } from './services/disk-error';
 import { collectMergeSources } from './services/merge-sources';
+import { pdfExportRequests } from './services/pdf-export-requests';
 
 // ─── helpers ─────────────────────────────────────────────────────────────────
 
@@ -298,6 +299,7 @@ async function runPdfToImage(
   range: string | undefined,
   format: 'png' | 'jpeg' = 'jpeg',
   scale = 1,
+  pageRotations: Readonly<Record<number, number>> = {},
 ): Promise<{ outputs: ProcessOutput[]; failures: ProcessFailure[] }> {
   const parsed = range
     ? parsePageRange(range, pageCount)
@@ -307,7 +309,7 @@ async function runPdfToImage(
     return { outputs: [], failures: [{ name: 'ekspor', code: 'BAD_RANGE' }] };
   }
 
-  const requests = parsed.value.map((p) => ({ page: p, rotation: 0, width: 1080, scale }));
+  const requests = pdfExportRequests(parsed.value, pageRotations, scale);
   const outDir = joinCacheDir('pdf-export');
   const rendered = await renderPdfToFiles(uri, requests, 1080, format, outDir);
   if (!rendered.ok) {
@@ -364,6 +366,8 @@ export type ProcessRequest =
       pdfFormat?: 'png' | 'jpeg';
       /** Skala raster PDF ke Gambar: 1 = 72 dpi, 2 = 144 dpi, 3 = 216 dpi. */
       pdfScale?: 1 | 2 | 3;
+      /** Rotasi tambahan per nomor halaman asli (hasil tombol Putar di grid). */
+      pageRotations?: Readonly<Record<number, number>>;
     };
 
 export async function runProcess(
@@ -452,6 +456,7 @@ export async function runProcess(
       request.pdfRange,
       request.pdfFormat ?? 'jpeg',
       request.pdfScale ?? 1,
+      request.pageRotations ?? {},
     );
     return { ok: result.outputs.length > 0, outputs: result.outputs, failures: result.failures , canceled: false };
   }

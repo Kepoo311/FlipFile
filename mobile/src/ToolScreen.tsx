@@ -666,12 +666,17 @@ export function ToolScreen({
           result = await runProcess({ tool: id, entries, pageEdits: edits });
         } else if (id === 'pdf-to-image') {
           const kept = pageEntries.filter((entry) => !entry.deleted).map((entry) => entry.page);
+          const pageRotations: Record<number, number> = {};
+          for (const entry of pageEntries) {
+            if (entry.rotation !== 0 && !entry.deleted) pageRotations[entry.page] = entry.rotation;
+          }
           result = await runProcess({
             tool: id,
             entries,
             pdfRange: range.trim() || (kept.length > 0 ? compactRange(kept) : undefined),
             pdfFormat,
             pdfScale,
+            pageRotations,
           });
         } else {
           result = { ok: false, outputs: [], failures: [], canceled: false };

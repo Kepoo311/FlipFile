@@ -416,6 +416,7 @@ async function runPhase2Test(window: BrowserWindow): Promise<void> {
     await record('imageOrderRotate', () => gateImageOrderRotate(window, fixtures));
     await record('imageToPdfWebp', () => gateImageToPdfWebp(window, fixtures));
     await record('homeSuggest', () => gateHomeSuggest(window, fixtures));
+    await record('pdfToImageRotate', () => gatePdfToImageRotate(window, fixtures));
     await record('fileDragReorder', () => gateFileDragReorder(window, fixtures));
     await record('mergeFileOrder', () => gateMergeFileOrder(window, fixtures));
     await record('saveConflict', () => gateSaveConflict(window, fixtures));
@@ -440,6 +441,22 @@ async function runPhase2Test(window: BrowserWindow): Promise<void> {
     console.error(`FLIPFILE_PHASE2_FAIL ${String(error)}`);
     app.exit(1);
   }
+}
+
+async function waitForSelector(
+  window: BrowserWindow,
+  selector: string,
+  timeout = 10_000,
+): Promise<boolean> {
+  const started = Date.now();
+  while (Date.now() - started < timeout) {
+    const found = await window.webContents.executeJavaScript(
+      `Boolean(document.querySelector(${JSON.stringify(selector)}))`,
+    );
+    if (found === true) return true;
+    await wait(200);
+  }
+  return false;
 }
 
 async function goHome(window: BrowserWindow): Promise<void> {
@@ -1241,6 +1258,89 @@ async function gateHomeSuggest(
     unsupportedMessage,
     pickSuggest,
     pickCancelledStable,
+  };
+}
+
+/**
+ * Fitur #8: putar per halaman di PDF ke Gambar. Putar halaman 1 (90°) lewat
+ * tombol grid, lalu ekspor; dimensi file hasil harus tertukar (60×40 → 40×60)
+ * dan halaman 2 tanpa rotasi tetap 60×40. Thumbnail ikut berubah.
+ */
+async function gatePdfToImageRotate(
+  window: BrowserWindow,
+  fixtures: FixturePaths,
+): Promise<Record<string, unknown>> {
+  await goHome(window);
+  await cleanDir(OUT_DIR);
+  await window.webContents.executeJavaScript(clickByText('button', 'PDF ke Gambar'));
+  await wait(400);
+  await pickPaths(window, [fixtures.pdfTwoPages]);
+  await waitForText(window, 'dua.pdf', 5000);
+  await waitForSelector(window, 'li[data-page-key]', 8000);
+
+  const beforeText = (await window.webContents.executeJavaScript(
+    'document.body.innerText',
+  )) as string;
+  const rotateButtonExists = (await window.webContents.executeJavaScript(
+    'Array.from(document.querySelectorAll("button")).some((b) => (b.getAttribute("aria-label") || "").includes("Putar halaman 1"))',
+  )) as boolean;
+
+  // pilih halaman 1 lalu putar 90°
+  await window.webContents.executeJavaScript(`
+    (() => {
+      const cell = document.querySelector('li[data-page-key$="-1"] button[type="button"]');
+      cell?.click();
+      return Boolean(cell);
+    })()
+  `);
+  await wait(300);
+  await window.webContents.executeJavaScript(`
+    (() => {
+      const btn = Array.from(document.querySelectorAll('button')).find((b) => {
+        const label = b.getAttribute('aria-label') || '';
+        return label.startsWith('Putar halaman 1');
+      });
+      btn?.click();
+      return Boolean(btn);
+    })()
+  `);
+  await wait(500);
+
+  const afterRotate = (await window.webContents.executeJavaScript(
+    'document.body.innerText',
+  )) as string;
+  const labelRotated = afterRotate.includes('Rotasi 90°') || afterRotate.includes('90°');
+  const previewCaption = afterRotate.includes('diputar 90 derajat')
+
+    ? true
+    : afterRotate.includes('90°');
+
+  await window.webContents.executeJavaScript(clickByText('button', 'Ekspor gambar'));
+  const done = await waitForText(window, 'Siap disimpan', 30_000);
+  await chooseFolder(window, OUT_DIR);
+  await waitForText(window, 'Tersimpan di folder', 15_000);
+
+  const files = await inspectDir(OUT_DIR);
+  const page1 = files.find((file) => file.name.startsWith('halaman_1'));
+  const page2 = files.find((file) => file.name.startsWith('halaman_2'));
+
+  return {
+    ok:
+      rotateButtonExists &&
+      labelRotated &&
+      done === true &&
+      page1 !== undefined &&
+      page1.width === 40 &&
+      page1.height === 60 &&
+      page2 !== undefined &&
+      page2.width === 60 &&
+      page2.height === 40,
+    rotateButtonExists,
+    labelRotated,
+    previewCaption,
+    beforeHasNoRotation: !beforeText.includes('Rotasi 90°'),
+    done,
+    files,
   };
 }
 
