@@ -1175,6 +1175,7 @@ async function gateHomeSuggest(
   const imageText = await homeText();
   const imageSuggest =
     imageText.includes('Saran alat untuk gambar') && imageText.includes('Ubah Format');
+  await capturePainted(window, 'home-suggest.png');
 
   await window.webContents.executeJavaScript(clickByText('button', 'Ubah Format'));
   await wait(600);
@@ -1389,6 +1390,7 @@ async function gateConvertOrderRotate(
   `);
   await wait(400);
   const rotatedLabel = await waitForText(window, 'Diputar 90°', 5000);
+  await capturePainted(window, 'tool-convert-order.png');
 
   const order = (await window.webContents.executeJavaScript(`
     Array.from(document.querySelectorAll('ul[aria-label="Daftar file terpilih"] li')).map((li) => {
