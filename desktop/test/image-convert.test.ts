@@ -36,6 +36,42 @@ async function pixelAt(bytes: Uint8Array, x: number, y: number): Promise<{ r: nu
   };
 }
 
+describe('convertImage · rotasi (fitur #5)', () => {
+  it('tanpa rotation menghasilkan dimensi sama seperti sebelumnya', async () => {
+    const source = await solidPng(40, 20, { r: 10, g: 20, b: 30 });
+    const result = await convertImage(source, { format: 'png' });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect([result.value.width, result.value.height]).toEqual([40, 20]);
+  });
+
+  it('rotation 90 dan 270 menukar lebar/tinggi', async () => {
+    const source = await solidPng(40, 20, { r: 10, g: 20, b: 30 });
+    const rotated = await convertImage(source, { format: 'png', rotation: 90 });
+    expect(rotated.ok).toBe(true);
+    if (rotated.ok) expect([rotated.value.width, rotated.value.height]).toEqual([20, 40]);
+
+    const other = await convertImage(source, { format: 'png', rotation: 270 });
+    expect(other.ok).toBe(true);
+    if (other.ok) expect([other.value.width, other.value.height]).toEqual([20, 40]);
+
+    const half = await convertImage(source, { format: 'png', rotation: 180 });
+    expect(half.ok).toBe(true);
+    if (half.ok) expect([half.value.width, half.value.height]).toEqual([40, 20]);
+  });
+
+  it('rotasi diterapkan sebelum resize persen', async () => {
+    const source = await solidPng(40, 20, { r: 10, g: 20, b: 30 });
+    const result = await convertImage(source, {
+      format: 'png',
+      rotation: 90,
+      resize: { mode: 'percent', value: 50 },
+    });
+    expect(result.ok).toBe(true);
+    if (result.ok) expect([result.value.width, result.value.height]).toEqual([10, 20]);
+  });
+});
+
 describe('convertImage (C5/C6)', () => {
   it('mengonversi PNG transparan ke JPEG dengan latar putih default', async () => {
     const source = await transparentPng(20, 10);

@@ -192,8 +192,18 @@ export function registerIpcHandlers(): void {
         }
       }
 
-      return runConversion({ files: sources, tool: tool as ImageJobTool, options }, (progress) =>
-        emitProgress(event.sender, progress),
+      const rotationsRaw = (options as Record<string, unknown>)['rotations'];
+      const rotations: Record<string, 0 | 90 | 180 | 270> = {};
+      if (isRecord(rotationsRaw)) {
+        for (const [id, value] of Object.entries(rotationsRaw)) {
+          if (value === 90 || value === 180 || value === 270) rotations[id] = value;
+        }
+      }
+      const { rotations: _ignored, ...cleanOptions } = options as Record<string, unknown>;
+      void _ignored;
+      return runConversion(
+        { files: sources, tool: tool as ImageJobTool, options: cleanOptions, rotations },
+        (progress) => emitProgress(event.sender, progress),
       );
     },
   );

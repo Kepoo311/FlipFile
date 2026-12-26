@@ -417,6 +417,7 @@ async function runPhase2Test(window: BrowserWindow): Promise<void> {
     await record('imageToPdfWebp', () => gateImageToPdfWebp(window, fixtures));
     await record('homeSuggest', () => gateHomeSuggest(window, fixtures));
     await record('pdfToImageRotate', () => gatePdfToImageRotate(window, fixtures));
+    await record('convertOrderRotate', () => gateConvertOrderRotate(window, fixtures));
     await record('fileDragReorder', () => gateFileDragReorder(window, fixtures));
     await record('mergeFileOrder', () => gateMergeFileOrder(window, fixtures));
     await record('saveConflict', () => gateSaveConflict(window, fixtures));
@@ -1339,6 +1340,110 @@ async function gatePdfToImageRotate(
     labelRotated,
     previewCaption,
     beforeHasNoRotation: !beforeText.includes('Rotasi 90°'),
+    done,
+    files,
+  };
+}
+
+/**
+ * Fitur #5: urutan & putar di Ubah Format. Dua gambar (PNG 60×40, JPEG 50×50):
+ * naikkan JPEG ke posisi 1, putar PNG 90°, aktifkan Nama otomatis, konversi ke
+ * PNG. Hasil: hasil_1.png dari JPEG (50×50), hasil_2.png dari PNG terputar
+ * (40×60). Urutan menentukan penomoran dan rotasi ikut ke file hasil.
+ */
+async function gateConvertOrderRotate(
+  window: BrowserWindow,
+  fixtures: FixturePaths,
+): Promise<Record<string, unknown>> {
+  await goHome(window);
+  await cleanDir(OUT_DIR);
+  await window.webContents.executeJavaScript(clickByText('button', 'Ubah Format'));
+  await wait(400);
+  await pickPaths(window, [fixtures.solidPng, fixtures.solidJpeg]);
+  await waitForText(window, 'foto.jpg', 5000);
+
+  // urutkan: naikkan foto.jpg ke posisi 1 (tombol panah)
+  const hasReorder = (await window.webContents.executeJavaScript(
+    'Array.from(document.querySelectorAll("button")).some((b) => (b.getAttribute("aria-label") || "").startsWith("Naikkan foto.jpg"))',
+  )) as boolean;
+  await window.webContents.executeJavaScript(`
+    (() => {
+      const b = Array.from(document.querySelectorAll('button')).find((n) => n.getAttribute('aria-label') === 'Naikkan foto.jpg');
+      b?.click();
+      return Boolean(b);
+    })()
+  `);
+  await wait(400);
+
+  // putar kotak.png 90°
+  const hasRotate = (await window.webContents.executeJavaScript(
+    'Array.from(document.querySelectorAll("button")).some((b) => (b.getAttribute("aria-label") || "").startsWith("Putar kotak.png"))',
+  )) as boolean;
+  await window.webContents.executeJavaScript(`
+    (() => {
+      const b = Array.from(document.querySelectorAll('button')).find((n) => n.getAttribute('aria-label') === 'Putar kotak.png');
+      b?.click();
+      return Boolean(b);
+    })()
+  `);
+  await wait(400);
+  const rotatedLabel = await waitForText(window, 'Diputar 90°', 5000);
+
+  const order = (await window.webContents.executeJavaScript(`
+    Array.from(document.querySelectorAll('ul[aria-label="Daftar file terpilih"] li')).map((li) => {
+      const btn = li.querySelector('button[aria-pressed]');
+      return (btn ? btn.textContent : li.textContent || '').trim();
+    })
+  `)) as string[];
+
+  // aktifkan Nama otomatis dan pilih PNG (default format Ubah Format = JPEG)
+  await window.webContents.executeJavaScript(`
+    (() => {
+      const labels = Array.from(document.querySelectorAll('label'));
+      const auto = labels.find((node) => (node.textContent || '').includes('Nama otomatis'));
+      auto?.querySelector('input')?.click();
+      return Boolean(auto);
+    })()
+  `);
+  await wait(200);
+  await window.webContents.executeJavaScript(`
+    (() => {
+      const labels = Array.from(document.querySelectorAll('label'));
+      const png = labels.find((node) => (node.textContent || '').trim() === 'PNG');
+      png?.querySelector('input')?.click();
+      return Boolean(png);
+    })()
+  `);
+  await wait(200);
+
+  await window.webContents.executeJavaScript(clickByText('button', 'Ubah format'));
+  const done = await waitForText(window, 'Siap disimpan', 30_000);
+  await chooseFolder(window, OUT_DIR);
+  await waitForText(window, 'Tersimpan di folder', 15_000);
+
+  const files = (await inspectDir(OUT_DIR)).sort((a, b) => a.name.localeCompare(b.name));
+  const first = files.find((file) => file.name === 'hasil_1.png');
+  const second = files.find((file) => file.name === 'hasil_2.png');
+
+  return {
+    ok:
+      hasReorder &&
+      hasRotate &&
+      rotatedLabel === true &&
+      order.length === 2 &&
+      order[0]?.includes('foto.jpg') === true &&
+      order[1]?.includes('kotak.png') === true &&
+      done === true &&
+      first !== undefined &&
+      first.width === 50 &&
+      first.height === 50 &&
+      second !== undefined &&
+      second.width === 40 &&
+      second.height === 60,
+    hasReorder,
+    hasRotate,
+    rotatedLabel,
+    order,
     done,
     files,
   };

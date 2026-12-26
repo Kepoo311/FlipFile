@@ -9,11 +9,16 @@ export type Compression =
   | { mode: 'quality'; quality: number }
   | { mode: 'target'; maxBytes: number };
 
+/** Rotasi tambahan searah jarum jam sebelum encode (fitur #5). Default 0. */
+export type ImageRotation = 0 | 90 | 180 | 270;
+
 export type ImageOptions = {
   format: ImageFormat;
   background?: string;
   resize?: Resize;
   compression?: Compression;
+  /** Rotasi gambar; tidak ada = 0 (perilaku lama). */
+  rotation?: ImageRotation;
 };
 
 export const DEFAULT_QUALITY = 85;

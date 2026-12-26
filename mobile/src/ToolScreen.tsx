@@ -519,7 +519,13 @@ export function ToolScreen({
     }
   }, []);
 
-  const reorderable = tool.id === 'image-to-pdf' || tool.id === 'merge';
+  const reorderable =
+    tool.id === 'image-to-pdf' ||
+    tool.id === 'merge' ||
+    tool.id === 'convert' ||
+    tool.id === 'compress' ||
+    tool.id === 'resize';
+  const rotatable = tool.id === 'image-to-pdf' || tool.id === 'convert';
   const isImageBatch =
     tool.id === 'convert' || tool.id === 'compress' || tool.id === 'resize';
   cancellableRef.current = isImageBatch;
@@ -596,7 +602,9 @@ export function ToolScreen({
               setMessage('Opsi tidak valid. Periksa dimensi kustom.');
               return;
             }
-            perFileOptions[entry.item.id] = opts;
+            const rotation = rotations[entry.item.id] ?? 0;
+            perFileOptions[entry.item.id] =
+              rotation === 0 ? opts : { ...opts, rotation };
             formats.push(format);
           }
 
@@ -1023,14 +1031,14 @@ export function ToolScreen({
                     <Text style={[styles.monoText, { color: palette.onSurfaceVariant }]}>
                       {KIND_LABEL[file.kind]} · {formatBytes(file.sizeBytes)}
                       {file.pageCount !== undefined ? ` · ${file.pageCount} halaman` : ''}
-                      {tool.id === 'image-to-pdf' && rotations[file.id]
+                      {rotatable && rotations[file.id]
                         ? ` · Diputar ${rotations[file.id]}°`
                         : ''}
                     </Text>
                   </View>
                 </View>
                 <View style={styles.fileActions}>
-                  {tool.id === 'image-to-pdf' ? (
+                  {rotatable ? (
                     <Pressable
                       onPress={() => handleRotateFile(file.id)}
                       accessibilityRole="button"

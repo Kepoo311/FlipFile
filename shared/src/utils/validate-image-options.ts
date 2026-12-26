@@ -157,5 +157,15 @@ export function parseImageOptions(input: unknown): Result<ImageOptions> {
     parsed.compression = { mode: 'quality', quality: DEFAULT_QUALITY };
   }
 
+  const rotation = input['rotation'];
+  if (rotation !== undefined) {
+    if (rotation !== 0 && rotation !== 90 && rotation !== 180 && rotation !== 270) {
+      return err('INVALID_INPUT');
+    }
+    if (rotation !== 0) {
+      parsed.rotation = rotation;
+    }
+  }
+
   return ok(parsed);
 }

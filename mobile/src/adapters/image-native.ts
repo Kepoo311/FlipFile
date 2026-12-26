@@ -63,6 +63,12 @@ export async function convertImageNative(
   try {
     const actions: Actions = [];
 
+    // Rotasi tambahan (fitur #5) diterapkan SEBELUM resize sehingga 90°/270°
+    // menukar lebar dan tinggi hasil.
+    if (opts.rotation === 90 || opts.rotation === 180 || opts.rotation === 270) {
+      actions.push({ rotate: opts.rotation });
+    }
+
     if (opts.resize) {
       // Perhitungan ada di fungsi murni `resizeAction` (rasio terjaga, 1080p
       // tanpa crop/pembesaran, kustom berkunci rasio mengirim satu sisi).

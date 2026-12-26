@@ -91,7 +91,7 @@ Kontras yang sudah dihitung (WCAG 2.1): `on-surface` pada `surface` 17,2:1 (gela
 
 | Kartu | Opsi yang tampil | Tombol utama |
 |---|---|---|
-| Ubah Format | PNG/JPEG/WebP; jika JPEG dan ada alfa, tampilkan latar putih yang bisa diubah. | Ubah format |
+| Ubah Format | PNG/JPEG/WebP; jika JPEG dan ada alfa, tampilkan latar putih yang bisa diubah. **Urutan file** bisa diubah (seret pegangan / panah) dan urutan itu menentukan penomoran **Nama otomatis** (`hasil_1`, `hasil_2`, …); tombol **Putar** per file (0/90/180/270) ikut ke file hasil dan pratinjau. | Ubah format |
 | Kompres Gambar | Kualitas 85 untuk JPEG/WebP atau Target ukuran dengan KB/MB. PNG: hanya opsi yang benar-benar didukung. | Kompres |
 | Ubah Ukuran | 50%, 75%, 1080p atau piksel kustom. Kunci rasio aktif. Tampilkan dimensi hasil. | Ubah ukuran |
 | Gambar ke PDF | Urutan foto (naik/turun per item, urutan daftar = urutan halaman hasil), putar `⟳ 90°` per foto dengan label `Diputar N°` (akumulatif 0/90/180/270, bertahan saat urutan berubah), pratinjau ikut berputar, jumlah halaman. **WebP diterima langsung** dan ditranscode lokal ke PNG sebelum ditanam ke PDF (alfanya dipertahankan); pengguna tidak perlu mengubah format dulu. | Buat PDF |

@@ -137,6 +137,30 @@ describe('parseImageOptions', () => {
     ).toEqual({ ok: false, code: 'INVALID_INPUT' });
   });
 
+  it('menerima rotasi 0/90/180/270 dan membuang rotasi 0 (default lama)', () => {
+    expect(parseImageOptions({ format: 'png', rotation: 0 })).toEqual({
+      ok: true,
+      value: { format: 'png' },
+    });
+    expect(parseImageOptions({ format: 'png', rotation: 90 })).toEqual({
+      ok: true,
+      value: { format: 'png', rotation: 90 },
+    });
+    expect(parseImageOptions({ format: 'png', rotation: 270 })).toEqual({
+      ok: true,
+      value: { format: 'png', rotation: 270 },
+    });
+  });
+
+  it('menolak rotasi selain kelipatan 90 yang didukung', () => {
+    for (const rotation of [45, 360, -90, 91, '90']) {
+      expect(parseImageOptions({ format: 'png', rotation })).toEqual({
+        ok: false,
+        code: 'INVALID_INPUT',
+      });
+    }
+  });
+
   it('menolak masukan yang bukan objek atau tanpa format', () => {
     expect(parseImageOptions(null)).toEqual({ ok: false, code: 'INVALID_INPUT' });
     expect(parseImageOptions('jpeg')).toEqual({ ok: false, code: 'INVALID_INPUT' });

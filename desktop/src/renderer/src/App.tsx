@@ -338,10 +338,15 @@ export function App(): ReactNode {
       let result: JobSummary;
       if (IMAGE_TOOL_SET.includes(tool.id)) {
         const opts = toImageOptions(options);
+        const chosenRotations: Record<string, 0 | 90 | 180 | 270> = {};
+        for (const id of ids) {
+          const rotation = rotations[id] ?? 0;
+          if (rotation === 90 || rotation === 180 || rotation === 270) chosenRotations[id] = rotation;
+        }
         result = await window.flipfile.runImageJob(
           tool.id as 'convert' | 'compress' | 'resize',
           ids,
-          opts as never,
+          { ...opts, ...(Object.keys(chosenRotations).length > 0 ? { rotations: chosenRotations } : {}) } as never,
         );
       } else if (tool.id === 'image-to-pdf') {
         const chosen: Record<string, 0 | 90 | 180 | 270> = {};
@@ -416,10 +421,18 @@ export function App(): ReactNode {
     setBusy(true);
     try {
       const opts = toImageOptions(options);
+      const retryRotations: Record<string, 0 | 90 | 180 | 270> = {};
+      for (const id of ids) {
+        const rotation = rotations[id] ?? 0;
+        if (rotation === 90 || rotation === 180 || rotation === 270) retryRotations[id] = rotation;
+      }
       const result = await window.flipfile.runImageJob(
         tool.id as 'convert' | 'compress' | 'resize',
         ids,
-        opts as never,
+        {
+          ...opts,
+          ...(Object.keys(retryRotations).length > 0 ? { rotations: retryRotations } : {}),
+        } as never,
       );
       setSummary({
         outputs: [...summary.outputs, ...result.outputs],
@@ -433,7 +446,7 @@ export function App(): ReactNode {
       setBusy(false);
       setProgress(null);
     }
-  }, [files, options, summary, tool]);
+  }, [files, options, rotations, summary, tool]);
 
   const handleSave = useCallback(async () => {
     if (!summary || summary.outputs.length === 0) return;
@@ -675,21 +688,26 @@ export function App(): ReactNode {
             busy={busy}
           />
           <Notice rejected={rejected} files={files} message={message} />
-          {(tool.id === 'image-to-pdf' || tool.id === 'merge') && files.length > 1 && (
-            <p className="text-label-md text-on-surface-variant">
-              Seret pegangan atau gunakan panah untuk mengubah urutan.
-            </p>
-          )}
+          {(tool.id === 'image-to-pdf' || tool.id === 'merge' || IMAGE_TOOL_SET.includes(tool.id)) &&
+            files.length > 1 && (
+              <p className="text-label-md text-on-surface-variant">
+                Seret pegangan atau gunakan panah untuk mengubah urutan.
+              </p>
+            )}
           <FileList
             files={files}
             selectedId={selectedFile?.id ?? null}
             onSelect={setSelectedId}
             onRemove={(id) => void handleRemove(id)}
             busy={busy}
-            allowReorder={tool.id === 'image-to-pdf' || tool.id === 'merge'}
+            allowReorder={
+              tool.id === 'image-to-pdf' ||
+              tool.id === 'merge' ||
+              IMAGE_TOOL_SET.includes(tool.id)
+            }
             onMove={handleMoveFile}
             onReorder={handleReorderFile}
-            {...(tool.id === 'image-to-pdf'
+            {...(tool.id === 'image-to-pdf' || IMAGE_TOOL_SET.includes(tool.id)
               ? { rotations, onRotate: handleRotateFile }
               : {})}
           />

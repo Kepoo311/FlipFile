@@ -15,5 +15,6 @@ export {
   QUALITY_MIN,
   type Compression,
   type ImageOptions,
+  type ImageRotation,
   type Resize,
 } from './options';

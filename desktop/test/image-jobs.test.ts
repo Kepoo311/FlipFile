@@ -149,6 +149,39 @@ describe('runConversion format asli (convert/compress/resize)', () => {
     expect(summary.outputs.map((item) => item.name)).toEqual(['a.jpg']);
   });
 
+  it('menerapkan rotasi per file (fitur #5) dan autoName mengikuti urutan daftar', async () => {
+    const a = await writeImage('a.png', 'png', 40, 20);
+    const b = await writeImage('b.png', 'png', 40, 20);
+
+    const summary = await runConversion(
+      {
+        files: [b, a],
+        tool: 'convert',
+        options: { format: 'png', autoName: true },
+        rotations: { [a.id]: 90 },
+      },
+      () => {},
+    );
+
+    expect(summary.failures).toEqual([]);
+    // Urutan daftar (b dulu) menentukan penomoran nama.
+    expect(summary.outputs.map((item) => item.name)).toEqual(['hasil_1.png', 'hasil_2.png']);
+
+    const sharp = (await import('sharp')).default;
+    const { getOutput } = await import('../src/main/outputs');
+    const sizes = [];
+    for (const output of summary.outputs) {
+      const stored = getOutput(output.id);
+      const meta = await sharp(stored?.filePath ?? '').metadata();
+      sizes.push([meta.width, meta.height]);
+    }
+    // b tanpa rotasi 40×20, a diputar 90° menjadi 20×40.
+    expect(sizes).toEqual([
+      [40, 20],
+      [20, 40],
+    ]);
+  });
+
   it('menolak file dengan jenis bukan gambar', async () => {
     const fake = { id: 'p', name: 'p.pdf', sizeBytes: 1, path: join(dir, 'p.pdf'), kind: 'pdf' };
     const summary = await run('convert', [fake], { format: 'png' });

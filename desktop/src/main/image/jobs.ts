@@ -23,6 +23,8 @@ export type ConvertInput = {
   files: readonly { id: string; name: string; sizeBytes: number; path: string; kind: string }[];
   tool: ImageJobTool;
   options: unknown;
+  /** Rotasi per file (fitur #5, Ubah Format & alat gambar lain); default 0. */
+  rotations?: Readonly<Record<string, 0 | 90 | 180 | 270>>;
 };
 
 /** Nama otomatis batch (`hasil_1.png`, …) hanya bila diminta lewat opsi `autoName`. */
@@ -118,10 +120,16 @@ export async function runConversion(
           continue;
         }
         const source = new Uint8Array(await readFile(file.path));
-        const converted = await convertImage(
-          source,
-          optionsForFile(request.tool, request.options, file.kind),
-        );
+        const baseOptions = optionsForFile(request.tool, request.options, file.kind);
+        const rotation = request.rotations?.[file.id] ?? 0;
+        const withRotation =
+          rotation !== 0 &&
+          typeof baseOptions === 'object' &&
+          baseOptions !== null &&
+          !Array.isArray(baseOptions)
+            ? { ...(baseOptions as Record<string, unknown>), rotation }
+            : baseOptions;
+        const converted = await convertImage(source, withRotation);
         if (!converted.ok) {
           failures.push({ fileId: file.id, name: file.name, code: converted.code });
           continue;

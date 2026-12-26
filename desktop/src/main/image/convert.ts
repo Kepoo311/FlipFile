@@ -105,15 +105,25 @@ async function encodeOnce(
   options: ImageOptions,
   encodeOptions: { quality?: number; background: Rgb; palette?: boolean },
 ): Promise<EncodedImage> {
-  const base = sharp(Buffer.from(source), { failOn: 'none', animated: false }).rotate();
+  // `.rotate()` tanpa argumen = ikuti orientasi EXIF; dengan sudut = rotasi
+  // tambahan pengguna (fitur #5) diterapkan SEBELUM resize & encode sehingga
+  // 90°/270° menukar lebar dan tinggi hasil.
+  const extra = options.rotation ?? 0;
+  let base = sharp(Buffer.from(source), { failOn: 'none', animated: false }).rotate();
   const meta = await base.metadata();
   const width = meta.width ?? 0;
   const height = meta.height ?? 0;
   if (width < 1 || height < 1) {
     throw new Error('DIMENSION');
   }
+  if (extra !== 0) {
+    base = base.rotate(extra);
+  }
 
-  const box = targetDimensions(options.resize, width, height);
+  // sharp menerapkan `rotate()` sebelum resize; dimensi target dihitung dari
+  // gambar yang SUDAH diputar agar 90°/270° menukar sumbu dengan benar.
+  const swap = extra === 90 || extra === 270;
+  const box = targetDimensions(options.resize, swap ? height : width, swap ? width : height);
   if (box.width * box.height > MAX_OUTPUT_PIXELS) {
     throw new Error('LIMIT');
   }
