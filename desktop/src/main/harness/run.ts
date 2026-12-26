@@ -362,10 +362,18 @@ async function runPhase2Test(window: BrowserWindow): Promise<void> {
   const t0 = Date.now();
   const elapsed = (): number => Math.round((Date.now() - t0) / 100) / 10;
 
+  // Fokus uji satu/lebih gate: FLIPFILE_PHASE2_ONLY=gateA,gateB. Tanpa env
+  // semua gate berjalan seperti biasa (perilaku bawaan tidak berubah).
+  const onlyGates = (process.env['FLIPFILE_PHASE2_ONLY'] ?? '')
+    .split(',')
+    .map((value) => value.trim())
+    .filter((value) => value.length > 0);
+
   async function record(
     name: string,
     run: () => Promise<Record<string, unknown>>,
   ): Promise<void> {
+    if (onlyGates.length > 0 && !onlyGates.includes(name)) return;
     const result = await run();
     if (!result.ok) {
       const text = await window.webContents.executeJavaScript(
@@ -407,6 +415,7 @@ async function runPhase2Test(window: BrowserWindow): Promise<void> {
     await record('pdfThumbnails', () => gatePdfThumbnails(window, fixtures));
     await record('imageOrderRotate', () => gateImageOrderRotate(window, fixtures));
     await record('imageToPdfWebp', () => gateImageToPdfWebp(window, fixtures));
+    await record('fileDragReorder', () => gateFileDragReorder(window, fixtures));
     await record('mergeFileOrder', () => gateMergeFileOrder(window, fixtures));
     await record('saveConflict', () => gateSaveConflict(window, fixtures));
     await record('readBack', () => gateReadBack(window, fixtures));
@@ -917,6 +926,181 @@ async function gateImageToPdfWebp(
     helpText,
     staleHelp,
     pdf: pdf ?? null,
+  };
+}
+
+/**
+ * Fitur #4: seret pegangan untuk mengubah urutan file di Gambar ke PDF dan
+ * Gabung PDF, memakai mouse nyata (Input.dispatchMouseEvent) sehingga jalur
+ * pointer capture + lepas jadi teruji. Tombol naik/turun harus tetap ada.
+ */
+async function gateFileDragReorder(
+  window: BrowserWindow,
+  fixtures: FixturePaths,
+): Promise<Record<string, unknown>> {
+  const centreOf = (selector: string): Promise<{ x: number; y: number } | null> =>
+    window.webContents.executeJavaScript(`(() => {
+      const el = document.querySelector(${JSON.stringify(selector)});
+      if (!el) return null;
+      const r = el.getBoundingClientRect();
+      if (r.width === 0 || r.height === 0) return null;
+      return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) };
+    })()`) as Promise<{ x: number; y: number } | null>;
+
+  const handleLabel = (name: string): string =>
+    `button[aria-label="Seret ${name} untuk ubah urutan"]`;
+  const listNames = async (): Promise<string[]> => {
+    try {
+      const value = await window.webContents.executeJavaScript(
+        "Array.from(document.querySelectorAll('ul[aria-label=\"Daftar file terpilih\"] li')).map((li) => { const btn = li.querySelector('button[aria-pressed]'); return (btn ? btn.textContent : li.textContent || '').trim(); })",
+      );
+      return Array.isArray(value) ? (value as string[]) : [];
+    } catch (error) {
+      console.error('FDR listNames failed: ' + String(error));
+      return [];
+    }
+  };
+
+  const dragFromTo = async (
+    fromName: string,
+    toName: string,
+  ): Promise<{ started: boolean; moved: boolean }> => {
+    const from = await centreOf(handleLabel(fromName));
+    if (!from) return { started: false, moved: false };
+    const target = await centreOf(
+      `ul[aria-label="Daftar file terpilih"] li:has(button[aria-label="Seret ${toName} untuk ubah urutan"])`,
+    );
+    if (!target) return { started: false, moved: false };
+
+    window.webContents.debugger.attach('1.3');
+    try {
+      const send = (type: 'mousePressed' | 'mouseMoved' | 'mouseReleased', x: number, y: number, button: 'left' | 'none') =>
+        window.webContents.debugger.sendCommand('Input.dispatchMouseEvent', {
+          type,
+          x,
+          y,
+          button,
+          buttons: button === 'left' ? 1 : 0,
+          clickCount: 1,
+          pointerType: 'mouse',
+        });
+
+      await send('mousePressed', from.x, from.y, 'left');
+      await wait(120);
+      const midY = Math.round((from.y + target.y) / 2);
+      await send('mouseMoved', target.x, midY, 'left');
+      await wait(120);
+      await send('mouseMoved', target.x, target.y, 'left');
+      await wait(120);
+      await send('mouseReleased', target.x, target.y, 'left');
+      await wait(400);
+    } finally {
+      window.webContents.debugger.detach();
+    }
+    return { started: true, moved: true };
+  };
+
+  // ── Gambar ke PDF ────────────────────────────────────────────────────────
+  await goHome(window);
+  await cleanDir(OUT_DIR);
+  await window.webContents.executeJavaScript(clickByText('button', 'Gambar ke PDF'));
+  await wait(400);
+  await pickPaths(window, [fixtures.solidPng, fixtures.solidJpeg]);
+  await waitForText(window, 'foto.jpg', 5000);
+
+  const imageBefore = await listNames();
+  const imageArrows = (await window.webContents.executeJavaScript(
+    'Array.from(document.querySelectorAll("button")).filter((b) => { const label = b.getAttribute("aria-label") || ""; return label.startsWith("Naikkan ") || label.startsWith("Turunkan "); }).length',
+  )) as number;
+  const imageHandles = (await window.webContents.executeJavaScript(
+    'Array.from(document.querySelectorAll("button")).filter((b) => (b.getAttribute("aria-label") || "").startsWith("Seret ")).length',
+  )) as number;
+
+  // seret kotak.png (baris 1) ke baris foto.jpg (baris 2)
+  const dragImage = await dragFromTo('kotak.png', 'foto.jpg');
+  const imageAfter = await listNames();
+
+  // Tombol turun masih bekerja sesudah drag: turunkan foto.jpg, lalu naikkan lagi.
+  const clickLabel = (label: string): Promise<boolean> =>
+    window.webContents.executeJavaScript(`
+      (() => {
+        const button = Array.from(document.querySelectorAll('button')).find(
+          (node) => node.getAttribute('aria-label') === ${JSON.stringify(label)},
+        );
+        if (!button || button.disabled) return false;
+        button.click();
+        return true;
+      })()
+    `) as Promise<boolean>;
+
+  const downClicked = await clickLabel('Turunkan foto.jpg');
+  await wait(300);
+  const imageAfterDown = await listNames();
+  const upClicked = await clickLabel('Naikkan foto.jpg');
+  await wait(300);
+  const imageAfterArrows = await listNames();
+
+  await window.webContents.executeJavaScript(clickByText('button', 'Buat PDF'));
+  const imageDone = await waitForText(window, 'Siap disimpan', 30_000);
+  await chooseFolder(window, OUT_DIR);
+  await waitForText(window, 'Tersimpan di folder', 15_000);
+  const imageFiles = await inspectDir(OUT_DIR);
+  const imagePdf = imageFiles.find((file) => file.format === 'pdf');
+  const imageSizes = imagePdf?.pageSizes ?? [];
+
+  // ── Gabung PDF ───────────────────────────────────────────────────────────
+  await goHome(window);
+  await cleanDir(OUT_DIR);
+  await window.webContents.executeJavaScript(clickByText('button', 'Gabung PDF'));
+  await wait(400);
+  await pickPaths(window, [fixtures.pdfThreePages, fixtures.pdfTwoPages]);
+  await waitForText(window, 'dua.pdf', 5000);
+
+  const mergeBefore = await listNames();
+  const dragMerge = await dragFromTo('dua.pdf', 'tiga.pdf');
+  const mergeAfter = await listNames();
+  const mergePages = (await window.webContents.executeJavaScript(
+    `Array.from(document.querySelectorAll('li[data-page-key]')).map((li) => li.textContent || '')`,
+  )) as string[];
+
+  return {
+    ok:
+      imageBefore.length === 2 &&
+      imageBefore[0]?.includes('kotak.png') === true &&
+      imageArrows >= 4 &&
+      imageHandles === 2 &&
+      dragImage.started &&
+      dragImage.moved &&
+      imageAfter[0]?.includes('foto.jpg') === true &&
+      imageAfter[1]?.includes('kotak.png') === true &&
+      downClicked &&
+      upClicked &&
+      imageAfterDown[0]?.includes('kotak.png') === true &&
+      imageAfterArrows[0]?.includes('foto.jpg') === true &&
+      imageDone === true &&
+      imagePdf?.pages === 2 &&
+      imageSizes[0]?.[0] === 50 &&
+      imageSizes[1]?.[0] === 60 &&
+      mergeBefore.length === 2 &&
+      mergeBefore[0]?.includes('tiga.pdf') === true &&
+      dragMerge.started &&
+      dragMerge.moved &&
+      mergeAfter[0]?.includes('dua.pdf') === true &&
+      mergeAfter[1]?.includes('tiga.pdf') === true &&
+      mergePages.length === 5 &&
+      mergePages[0]?.includes('dua.pdf') === true &&
+      mergePages[4]?.includes('tiga.pdf') === true,
+    imageBefore,
+    imageHandles,
+    imageArrows,
+    imageAfter,
+    imageAfterDown,
+    imageAfterArrows,
+    imageDone,
+    imageSizes,
+    mergeBefore,
+    mergeAfter,
+    mergePages,
   };
 }
 

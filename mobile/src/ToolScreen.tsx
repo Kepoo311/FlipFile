@@ -31,6 +31,8 @@ import {
 import { runProcess, type ProcessFailure, type ProcessOutput, type ProcessResult } from './engine';
 import { PageGrid, usePdfThumbs } from './PageGrid';
 import { Preview } from './Preview';
+import { DragHandle } from './components/DragHandle';
+import { dropTargetIndex } from './services/drag-reorder';
 import { compactRange } from './services/page-range';
 import { cleanupAppCacheNative } from './services/cache-store';
 import { backDecision, shouldDeferCleanup } from './services/back-guard';
@@ -51,6 +53,10 @@ import { fontFamily, type Palette } from './theme';
 import { Icon } from './Icon';
 import { KIND_LABEL, acceptTextFor, type Tool } from './tools';
 import { DeviceBadge, ThemeToggle } from './components/Chrome';
+
+type Measurable = {
+  measureInWindow: (callback: (x: number, y: number, width: number, height: number) => void) => void;
+};
 
 const ERROR_LABEL: Record<ErrorCode, string> = {
   UNSUPPORTED: 'Format ini belum didukung. Ganti file.',
@@ -200,6 +206,10 @@ export function ToolScreen({
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState<string | null>(null);
   const [autoName, setAutoName] = useState(false);
+  const [dragId, setDragId] = useState<string | null>(null);
+  const [dragTarget, setDragTarget] = useState<number | null>(null);
+  const rowLayouts = useRef<Record<string, { top: number; bottom: number }>>({});
+  const rowRefs = useRef<Record<string, Measurable | null>>({});
   const cancelRef = useRef({ canceled: false });
   const namePlanRef = useRef<Record<string, string>>({});
   // Status job/simpan untuk penjaga Kembali (F-19) dan penundaan cleanup.
@@ -423,6 +433,63 @@ export function ToolScreen({
   const handleMoveFile = useCallback(
     (id: string, direction: -1 | 1) => {
       if (mobileRegistry.moveFile(id, direction)) {
+        refresh();
+        setMessage(null);
+      }
+    },
+    [refresh],
+  );
+
+  const measureRows = useCallback((): Promise<void> => {
+    const items = mobileRegistry.list();
+    return new Promise((resolve) => {
+      let pending = items.length;
+      if (pending === 0) {
+        resolve();
+        return;
+      }
+      for (const item of items) {
+        const node = rowRefs.current[item.id];
+        if (!node) {
+          pending -= 1;
+          continue;
+        }
+        node.measureInWindow((_x: number, y: number, _w: number, height: number) => {
+          rowLayouts.current[item.id] = { top: y, bottom: y + height };
+          pending -= 1;
+          if (pending <= 0) resolve();
+        });
+      }
+      if (pending <= 0) resolve();
+    });
+  }, []);
+
+  const handleDragStart = useCallback(
+    (id: string) => {
+      setDragId(id);
+      setDragTarget(null);
+      void measureRows();
+    },
+    [measureRows],
+  );
+
+  const handleDragMove = useCallback((pageY: number) => {
+    const rows = mobileRegistry.list().map((item) => rowLayouts.current[item.id]);
+    if (rows.some((row) => !row)) return;
+    setDragTarget(dropTargetIndex(rows as { top: number; bottom: number }[], pageY));
+  }, []);
+
+  const handleDragEnd = useCallback(
+    (id: string, pageY: number, canceled: boolean) => {
+      const rows = mobileRegistry.list().map((item) => rowLayouts.current[item.id]);
+      setDragId(null);
+      setDragTarget(null);
+      if (canceled || rows.length === 0 || rows.some((row) => !row)) return;
+      const to = dropTargetIndex(rows as { top: number; bottom: number }[], pageY);
+      if (to === null) return;
+      const from = mobileRegistry.list().findIndex((item) => item.id === id);
+      if (from === to) return;
+      if (mobileRegistry.moveFileTo(id, to)) {
         refresh();
         setMessage(null);
       }
@@ -783,7 +850,11 @@ export function ToolScreen({
         </View>
       </View>
 
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+        scrollEnabled={dragId === null}
+      >
         <View style={styles.titleBlock}>
           <Text style={[styles.title, { color: palette.onSurface }]} accessibilityRole="header">
             {tool.label}
@@ -886,6 +957,9 @@ export function ToolScreen({
               <Pressable
                 key={file.id}
                 onPress={() => setSelectedId(file.id)}
+                ref={(node) => {
+                  rowRefs.current[file.id] = node as unknown as Measurable | null;
+                }}
                 accessibilityRole="button"
                 accessibilityState={{ selected: selectedFile?.id === file.id }}
                 accessibilityLabel={`Pilih ${file.name} untuk pratinjau`}
@@ -893,13 +967,32 @@ export function ToolScreen({
                   styles.fileRow,
                   {
                     backgroundColor:
-                      selectedFile?.id === file.id ? palette.surfaceContainer : palette.surfaceLow,
+                      dragTarget === index && dragId !== file.id
+                        ? palette.primaryContainer
+                        : selectedFile?.id === file.id
+                          ? palette.surfaceContainer
+                          : palette.surfaceLow,
                     borderColor:
-                      selectedFile?.id === file.id ? palette.primary : palette.outlineVariant,
+                      dragTarget === index && dragId !== file.id
+                        ? palette.primary
+                        : selectedFile?.id === file.id
+                          ? palette.primary
+                          : palette.outlineVariant,
+                    opacity: dragId === file.id ? 0.6 : 1,
                   },
                 ]}
               >
                 <View style={styles.fileTop}>
+                  {reorderable ? (
+                    <DragHandle
+                      label={`Seret ${file.name} untuk ubah urutan`}
+                      color={palette.onSurfaceVariant}
+                      disabled={busy}
+                      onStart={() => handleDragStart(file.id)}
+                      onMove={handleDragMove}
+                      onEnd={(pageY, canceled) => handleDragEnd(file.id, pageY, canceled)}
+                    />
+                  ) : null}
                   <Text style={[styles.fileIndex, { color: palette.onSurfaceVariant }]}>
                     {index + 1}
                   </Text>

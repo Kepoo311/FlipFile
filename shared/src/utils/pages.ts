@@ -49,6 +49,17 @@ export function moveById<T extends { id: string }>(
   return moveItem(list, index, index + direction);
 }
 
+/** Pindahkan item ke indeks tujuan (mis. hasil seret-lepas). */
+export function moveByIdTo<T extends { id: string }>(
+  list: readonly T[],
+  id: string,
+  toIndex: number,
+): readonly T[] {
+  const index = list.findIndex((item) => item.id === id);
+  if (index < 0) return list;
+  return moveItem(list, index, toIndex);
+}
+
 export function nextRotation(current: number): 0 | 90 | 180 | 270 {
   const normalized = ((current % 360) + 360) % 360;
   const next = (normalized + 90) % 360;

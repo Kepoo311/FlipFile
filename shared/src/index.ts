@@ -16,6 +16,7 @@ export {
   isPng,
   isWebp,
   moveById,
+  moveByIdTo,
   moveItem,
   nextRotation,
   normalizeExtension,

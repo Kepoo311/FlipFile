@@ -231,5 +231,23 @@ export function createFileRegistry(adapter: FileAccessAdapter) {
     return true;
   }
 
-  return { ingest, remove, clear, verifyAll, getEntry, list, listEntries, moveFile };
+  /** Pindahkan file ke indeks tujuan (hasil seret-lepas). Urutan daftar = urutan hasil. */
+  function moveFileTo(id: string, toIndex: number): boolean {
+    const order = Array.from(entries.keys());
+    const index = order.indexOf(id);
+    if (index < 0 || toIndex < 0 || toIndex >= order.length || index === toIndex) return false;
+    const [moved] = order.splice(index, 1);
+    if (!moved) return false;
+    order.splice(toIndex, 0, moved);
+    const reordered = new Map<string, CachedEntry>();
+    for (const key of order) {
+      const entry = entries.get(key);
+      if (entry) reordered.set(key, entry);
+    }
+    entries.clear();
+    for (const [key, entry] of reordered) entries.set(key, entry);
+    return true;
+  }
+
+  return { ingest, remove, clear, verifyAll, getEntry, list, listEntries, moveFile, moveFileTo };
 }

@@ -5,6 +5,7 @@ export { parseImageOptions } from './validate-image-options';
 export {
   buildEntries,
   moveById,
+  moveByIdTo,
   moveItem,
   nextRotation,
   pageKey,

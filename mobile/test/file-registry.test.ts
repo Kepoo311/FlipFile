@@ -64,6 +64,42 @@ describe('mobile file registry · urutan daftar file (F3.5)', () => {
     expect(registry.moveFile('tidak-ada', 1)).toBe(false);
     expect(registry.list().map((item) => item.name)).toEqual(['a.png', 'c.png', 'b.png']);
   });
+
+  it('memindahkan file ke indeks tujuan (seret-lepas) dan menolak indeks tidak valid', async () => {
+    const files = new Map<string, Uint8Array>([
+      ['file:///cache/a.png', PNG_BYTES],
+      ['file:///cache/b.png', new Uint8Array([...PNG_BYTES, 1])],
+      ['file:///cache/c.png', new Uint8Array([...PNG_BYTES, 2])],
+      ['file:///cache/d.png', new Uint8Array([...PNG_BYTES, 3])],
+    ]);
+    const { adapter } = makeMemoryAdapter(files);
+    const registry = createFileRegistry(adapter);
+    await registry.ingest(
+      [
+        { name: 'a.png', uri: 'file:///cache/a.png' },
+        { name: 'b.png', uri: 'file:///cache/b.png' },
+        { name: 'c.png', uri: 'file:///cache/c.png' },
+        { name: 'd.png', uri: 'file:///cache/d.png' },
+      ],
+      ['png'],
+      true,
+    );
+
+    const first = registry.list()[0]?.id ?? '';
+    expect(registry.moveFileTo(first, 3)).toBe(true);
+    expect(registry.list().map((item) => item.name)).toEqual(['b.png', 'c.png', 'd.png', 'a.png']);
+
+    const last = registry.list()[3]?.id ?? '';
+    expect(registry.moveFileTo(last, 0)).toBe(true);
+    expect(registry.list().map((item) => item.name)).toEqual(['a.png', 'b.png', 'c.png', 'd.png']);
+
+    const same = registry.list()[1]?.id ?? '';
+    expect(registry.moveFileTo(same, 1)).toBe(false);
+    expect(registry.moveFileTo(same, -1)).toBe(false);
+    expect(registry.moveFileTo(same, 9)).toBe(false);
+    expect(registry.moveFileTo('tidak-ada', 0)).toBe(false);
+    expect(registry.list().map((item) => item.name)).toEqual(['a.png', 'b.png', 'c.png', 'd.png']);
+  });
 });
 
 async function makePdfBytes(pages: number): Promise<Uint8Array> {

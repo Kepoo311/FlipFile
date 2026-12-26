@@ -25,7 +25,7 @@ import { resolvePageSelection } from './pages';
 import { releasePdfDocument, resetPdfDocuments } from './pdf-preview';
 import { retryTargets } from '@flipfile/shared';
 
-import { moveById, nextRotation } from './reorder';
+import { moveById, moveByIdTo, nextRotation } from './reorder';
 import { renderPdfPages } from './render-pdf';
 import { ALL_TOOLS, IMAGE_TOOLS, KIND_LABEL, PDF_TOOLS, TOOL_BY_ID, acceptTextFor, toolFromId } from './tools';
 
@@ -229,6 +229,13 @@ export function App(): ReactNode {
   const handleMoveFile = useCallback((id: string, direction: -1 | 1) => {
     setFiles((current) => [...moveById(current, id, direction)]);
   }, []);
+
+  const handleReorderFile = useCallback(
+    (id: string, toIndex: number) => {
+      setFiles((current) => [...moveByIdTo(current, id, toIndex)]);
+    },
+    [],
+  );
 
   const handleRotateFile = useCallback((id: string) => {
     setRotations((current) => ({ ...current, [id]: nextRotation(current[id] ?? 0) }));
@@ -507,6 +514,11 @@ export function App(): ReactNode {
             busy={busy}
           />
           <Notice rejected={rejected} files={files} message={message} />
+          {(tool.id === 'image-to-pdf' || tool.id === 'merge') && files.length > 1 && (
+            <p className="text-label-md text-on-surface-variant">
+              Seret pegangan atau gunakan panah untuk mengubah urutan.
+            </p>
+          )}
           <FileList
             files={files}
             selectedId={selectedFile?.id ?? null}
@@ -515,6 +527,7 @@ export function App(): ReactNode {
             busy={busy}
             allowReorder={tool.id === 'image-to-pdf' || tool.id === 'merge'}
             onMove={handleMoveFile}
+            onReorder={handleReorderFile}
             {...(tool.id === 'image-to-pdf'
               ? { rotations, onRotate: handleRotateFile }
               : {})}

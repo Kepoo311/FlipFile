@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { buildEntries, moveById, moveItem, nextRotation, pageKey } from '@flipfile/shared';
+import { buildEntries, moveById, moveByIdTo, moveItem, nextRotation, pageKey } from '@flipfile/shared';
 import type { FileItem, PageEntry } from '@flipfile/shared';
 
 function pdf(id: string, name: string, pageCount: number): FileItem {
@@ -38,6 +38,21 @@ describe('moveById', () => {
 
   it('mengabaikan id yang tidak ada', () => {
     expect(moveById(items, 'z', 1)).toBe(items);
+  });
+});
+
+describe('moveByIdTo', () => {
+  const items = [{ id: 'a' }, { id: 'b' }, { id: 'c' }];
+
+  it('memindahkan item ke indeks tujuan hasil seret', () => {
+    expect(moveByIdTo(items, 'a', 2).map((item) => item.id)).toEqual(['b', 'c', 'a']);
+    expect(moveByIdTo(items, 'c', 0).map((item) => item.id)).toEqual(['c', 'a', 'b']);
+  });
+
+  it('tidak berubah untuk indeks di luar batas atau id tak dikenal', () => {
+    expect(moveByIdTo(items, 'b', 1)).toBe(items);
+    expect(moveByIdTo(items, 'z', 0)).toBe(items);
+    expect(moveByIdTo(items, 'a', 9)).toBe(items);
   });
 });
 
