@@ -108,6 +108,29 @@ export function registerIpcHandlers(): void {
     return { ...added, canceled: false };
   });
 
+  ipcMain.handle('flipfile:pick-any', async (event): Promise<PickResult> => {
+    if (!isTrusted(event.sender.id)) {
+      return { added: [], rejected: [], canceled: true };
+    }
+
+    const result = await dialog.showOpenDialog({
+      title: 'Pilih file',
+      properties: ['openFile', 'multiSelections'],
+      filters: [
+        { name: 'Gambar atau PDF', extensions: ['png', 'jpg', 'jpeg', 'webp', 'pdf'] },
+        { name: 'Gambar', extensions: ['png', 'jpg', 'jpeg', 'webp'] },
+        { name: 'Dokumen PDF', extensions: ['pdf'] },
+      ],
+    });
+
+    if (result.canceled || result.filePaths.length === 0) {
+      return { added: [], rejected: [], canceled: true };
+    }
+
+    const added = await addPaths(result.filePaths);
+    return { ...added, canceled: false };
+  });
+
   ipcMain.handle('flipfile:add-paths', async (event, paths: unknown): Promise<AddResult> => {
     if (!isTrusted(event.sender.id) || !isStringArray(paths, MAX_PATHS)) {
       return { added: [], rejected: [] };

@@ -383,6 +383,16 @@ export function ToolScreen({
     setPageEntries((previous) => buildEntries(asPages, previous));
   }, []);
 
+  // File yang dipilih di Beranda sudah ada di registry sebelum alat dibuka:
+  // muat daftar awal agar file terbawa (tanpa memilih ulang).
+  useEffect(() => {
+    const list = mobileRegistry.list();
+    if (list.length === 0) return;
+    setFiles(list);
+    const asPages = list.map((item) => (item.kind === 'pdf' ? item : { ...item, pageCount: 1 }));
+    setPageEntries((previous) => buildEntries(asPages, previous));
+  }, []);
+
   const handlePick = useCallback(async () => {
     if (busy) return;
     setBusyFlag(true);

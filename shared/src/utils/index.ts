@@ -19,3 +19,4 @@ export {
   isWebp,
   startsWith,
 } from './signatures';
+export { suggestToolsFor, type SuggestInput, type SuggestStatus, type SuggestedToolId, type ToolSuggestion } from './suggest';

@@ -8,6 +8,7 @@ const api: FlipfileApi = {
   offlineLabel: OFFLINE_LABEL,
   tagline: TAGLINE_ID,
   pickFiles: (tool) => ipcRenderer.invoke('flipfile:pick', tool),
+  pickAnyFiles: () => ipcRenderer.invoke('flipfile:pick-any'),
   addPaths: (paths) => ipcRenderer.invoke('flipfile:add-paths', paths),
   removeFile: (id) => ipcRenderer.invoke('flipfile:remove', id),
   readPreview: (id) => ipcRenderer.invoke('flipfile:preview', id),

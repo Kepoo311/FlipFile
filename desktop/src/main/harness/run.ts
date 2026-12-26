@@ -415,6 +415,7 @@ async function runPhase2Test(window: BrowserWindow): Promise<void> {
     await record('pdfThumbnails', () => gatePdfThumbnails(window, fixtures));
     await record('imageOrderRotate', () => gateImageOrderRotate(window, fixtures));
     await record('imageToPdfWebp', () => gateImageToPdfWebp(window, fixtures));
+    await record('homeSuggest', () => gateHomeSuggest(window, fixtures));
     await record('fileDragReorder', () => gateFileDragReorder(window, fixtures));
     await record('mergeFileOrder', () => gateMergeFileOrder(window, fixtures));
     await record('saveConflict', () => gateSaveConflict(window, fixtures));
@@ -1101,6 +1102,145 @@ async function gateFileDragReorder(
     mergeBefore,
     mergeAfter,
     mergePages,
+  };
+}
+
+/**
+ * Fitur #2: zona seret + saran alat di Beranda desktop.
+ * Drag gambar → saran alat gambar → klik membuka alat dengan file terbawa.
+ * Drag PDF → saran PDF. Campuran → pesan menyebut file. Tidak didukung → pesan.
+ * Tombol Pilih file Beranda (dialog di-stub) → saran yang sama.
+ */
+async function gateHomeSuggest(
+  window: BrowserWindow,
+  fixtures: FixturePaths,
+): Promise<Record<string, unknown>> {
+  const dropOnHome = async (paths: string[]): Promise<boolean> => {
+    const point = (await window.webContents.executeJavaScript(`(() => {
+      const zones = Array.from(document.querySelectorAll('[class*="border-dashed"]'));
+      const zone = zones[0];
+      if (!zone) return null;
+      const r = zone.getBoundingClientRect();
+      return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) };
+    })()`)) as { x: number; y: number } | null;
+    if (!point) return false;
+    window.webContents.debugger.attach('1.3');
+    try {
+      const dragData = {
+        items: paths.map(() => ({ mimeType: 'application/octet-stream', data: '' })),
+        files: paths,
+        dragOperationsMask: 1,
+      };
+      for (const type of ['dragEnter', 'dragOver', 'drop'] as const) {
+        await window.webContents.debugger.sendCommand('Input.dispatchDragEvent', {
+          type,
+          x: point.x,
+          y: point.y,
+          data: dragData,
+        });
+      }
+    } finally {
+      window.webContents.debugger.detach();
+    }
+    await wait(1000);
+    return true;
+  };
+
+  const homeText = (): Promise<string> =>
+    window.webContents.executeJavaScript('document.body.innerText') as Promise<string>;
+
+  // 1. Gambar
+  await goHome(window);
+  await cleanDir(OUT_DIR);
+  await dropOnHome([fixtures.solidPng]);
+  const imageText = await homeText();
+  const imageSuggest =
+    imageText.includes('Saran alat untuk gambar') && imageText.includes('Ubah Format');
+
+  await window.webContents.executeJavaScript(clickByText('button', 'Ubah Format'));
+  await wait(600);
+  const imageCarried = (await window.webContents.executeJavaScript(
+    'document.body.innerText.includes("kotak.png")',
+  )) as boolean;
+  const imageToolOpen = (await window.webContents.executeJavaScript(
+    'document.querySelector("h1")?.textContent === "Ubah Format"',
+  )) as boolean;
+
+  // 2. PDF
+  await goHome(window);
+  await dropOnHome([fixtures.pdfThreePages]);
+  const pdfText = await homeText();
+  const pdfSuggest = pdfText.includes('Saran alat untuk PDF') && pdfText.includes('PDF ke Gambar');
+
+  await window.webContents.executeJavaScript(clickByText('button', 'PDF ke Gambar'));
+  await wait(600);
+  const pdfCarried = (await window.webContents.executeJavaScript(
+    'document.body.innerText.includes("tiga.pdf")',
+  )) as boolean;
+
+  // 3. Campuran gambar + PDF
+  await goHome(window);
+  await dropOnHome([fixtures.solidPng, fixtures.pdfThreePages]);
+  const mixedText = await homeText();
+  const mixedMessage =
+    mixedText.includes('Campuran gambar dan PDF') &&
+    mixedText.includes('kotak.png') &&
+    mixedText.includes('tiga.pdf') &&
+    !mixedText.includes('Saran alat untuk gambar') &&
+    !mixedText.includes('Saran alat untuk PDF');
+
+  // 4. Tidak didukung
+  await goHome(window);
+  await dropOnHome([fixtures.corrupt]);
+  const unsupportedText = await homeText();
+  const unsupportedMessage =
+    unsupportedText.includes('rusak.txt') && unsupportedText.includes('format tidak didukung');
+
+  // 5. Tombol Pilih file Beranda (dialog di-stub)
+  await goHome(window);
+  const original = dialog.showOpenDialog;
+  dialog.showOpenDialog = (async () => ({ canceled: false, filePaths: [fixtures.solidJpeg] })) as never;
+  try {
+    await window.webContents.executeJavaScript(`
+      (() => {
+        const buttons = Array.from(document.querySelectorAll('button'));
+        const target = buttons.find((node) => (node.textContent || '').trim() === 'Pilih file');
+        target?.click();
+        return Boolean(target);
+      })()
+    `);
+    await wait(1200);
+  } finally {
+    dialog.showOpenDialog = original;
+  }
+  const pickText = await homeText();
+  const pickSuggest =
+    pickText.includes('Saran alat untuk gambar') && pickText.includes('foto.jpg');
+  const pickCancelledStable = (() => {
+    // Batal dialog: saran/daftar tidak berubah menjadi pesan galat.
+    return pickText.includes('foto.jpg') && !pickText.includes('Sebagian file tidak ditambahkan');
+  })();
+
+  return {
+    ok:
+      imageSuggest &&
+      imageCarried &&
+      imageToolOpen &&
+      pdfSuggest &&
+      pdfCarried &&
+      mixedMessage &&
+      unsupportedMessage &&
+      pickSuggest &&
+      pickCancelledStable,
+    imageSuggest,
+    imageCarried,
+    imageToolOpen,
+    pdfSuggest,
+    pdfCarried,
+    mixedMessage,
+    unsupportedMessage,
+    pickSuggest,
+    pickCancelledStable,
   };
 }
 

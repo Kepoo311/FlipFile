@@ -114,6 +114,7 @@ export type FlipfileApi = {
   offlineLabel: string;
   tagline: string;
   pickFiles: (tool: ToolId) => Promise<PickResult>;
+  pickAnyFiles: () => Promise<PickResult>;
   addPaths: (paths: string[]) => Promise<AddResult>;
   removeFile: (id: string) => Promise<RemoveResult>;
   readPreview: (id: string) => Promise<PreviewResult>;

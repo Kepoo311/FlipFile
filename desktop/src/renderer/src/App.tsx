@@ -1,4 +1,10 @@
-import { OFFLINE_LABEL, TAGLINE_ID, type FileItem, type PageRef } from '@flipfile/shared';
+import {
+  OFFLINE_LABEL,
+  TAGLINE_ID,
+  suggestToolsFor,
+  type FileItem,
+  type PageRef,
+} from '@flipfile/shared';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import type {
@@ -27,7 +33,16 @@ import { retryTargets } from '@flipfile/shared';
 
 import { moveById, moveByIdTo, nextRotation } from './reorder';
 import { renderPdfPages } from './render-pdf';
-import { ALL_TOOLS, IMAGE_TOOLS, KIND_LABEL, PDF_TOOLS, TOOL_BY_ID, acceptTextFor, toolFromId } from './tools';
+import {
+  ALL_TOOLS,
+  IMAGE_TOOLS,
+  KIND_LABEL,
+  PDF_TOOLS,
+  REJECT_LABEL,
+  TOOL_BY_ID,
+  acceptTextFor,
+  toolFromId,
+} from './tools';
 
 const IMAGE_TOOL_SET: readonly ToolId[] = ['convert', 'compress', 'resize'];
 const PDF_ORDER_TOOLS: readonly ToolId[] = ['split', 'rotate-delete', 'pdf-to-image'];
@@ -68,6 +83,9 @@ export function App(): ReactNode {
   const [pagesInput, setPagesInput] = useState('');
   const [renderFormat, setRenderFormat] = useState<'png' | 'jpeg'>('png');
   const [renderScale, setRenderScale] = useState(1);
+  const [homeFiles, setHomeFiles] = useState<FileItem[]>([]);
+  const [homeRejected, setHomeRejected] = useState<RejectedFile[]>([]);
+  const [homeBusy, setHomeBusy] = useState(false);
 
   const tool = activeTool ? TOOL_BY_ID[activeTool] : null;
 
@@ -181,8 +199,59 @@ export function App(): ReactNode {
     setMessage(null);
     setBusy(false);
     setSaving(false);
+    setHomeFiles([]);
+    setHomeRejected([]);
     resetVolatile();
   }, [resetVolatile]);
+
+  // Beranda: file yang dipilih/dijatuhkan dibawa langsung ke alat yang disarankan.
+  const handleHomePaths = useCallback(async (paths: string[]) => {
+    setHomeBusy(true);
+    try {
+      await window.flipfile.resetSession();
+      const result = await window.flipfile.addPaths(paths);
+      setHomeFiles(result.added);
+      setHomeRejected(result.rejected);
+      setMessage(null);
+    } catch {
+      setMessage('File yang dijatuhkan gagal dibaca.');
+    } finally {
+      setHomeBusy(false);
+    }
+  }, []);
+
+  const handleHomePick = useCallback(async () => {
+    setHomeBusy(true);
+    try {
+      const result = await window.flipfile.pickAnyFiles();
+      if (result.canceled) return;
+      setHomeFiles(result.added);
+      setHomeRejected(result.rejected);
+      setMessage(null);
+    } catch {
+      setMessage('Dialog file gagal dibuka.');
+    } finally {
+      setHomeBusy(false);
+    }
+  }, []);
+
+  const openToolWithFiles = useCallback(
+    (toolId: ToolId) => {
+      const target = TOOL_BY_ID[toolId];
+      const kept = homeFiles.filter((file) => target.accepts.includes(file.kind));
+      setActiveTool(toolId);
+      setFiles(target.multiple ? kept : kept.slice(-1));
+      setSelectedId(kept[0]?.id ?? null);
+      setRejected([]);
+      setMessage(null);
+      setBusy(false);
+      setSaving(false);
+      setHomeFiles([]);
+      setHomeRejected([]);
+      resetVolatile();
+    },
+    [homeFiles, resetVolatile],
+  );
 
   const handlePick = useCallback(async () => {
     if (!tool) return;
@@ -383,6 +452,12 @@ export function App(): ReactNode {
   }, []);
 
   if (!tool) {
+    const suggestion = suggestToolsFor(
+      homeFiles.map((file) => ({ name: file.name, kind: file.kind })),
+    );
+    const suggestedAll: ToolId[] =
+      suggestion.primary === null ? [...suggestion.others] : [suggestion.primary, ...suggestion.others];
+
     return (
       <main className="mx-auto flex min-h-full w-full max-w-[1280px] flex-col gap-6 px-6 py-6">
         <header className="flex flex-wrap items-center justify-between gap-4">
@@ -402,6 +477,86 @@ export function App(): ReactNode {
             <ThemeToggle />
           </div>
         </header>
+
+        <DropZone
+          onPaths={(paths) => void handleHomePaths(paths)}
+          acceptText="Mendukung PNG, JPEG, WebP, dan PDF · semua diproses di perangkat"
+          multiple
+          onPick={() => void handleHomePick()}
+          busy={homeBusy}
+        />
+
+        {message && (
+          <p className="flex items-start gap-2 rounded-md border border-outline-variant bg-surface-low px-4 py-3 text-body-md text-on-surface">
+            <Icon name="info" size={18} className="mt-0.5 shrink-0 text-primary" />
+            <span>{message}</span>
+          </p>
+        )}
+
+        {homeRejected.length > 0 && (
+          <div className="flex items-start gap-2 rounded-md border border-error bg-error-container px-4 py-3 text-body-md text-on-error-container" role="alert">
+            <Icon name="circle-alert" size={18} className="mt-0.5 shrink-0 text-error" />
+            <div className="min-w-0">
+              <p className="text-label-lg font-semibold">Sebagian file tidak ditambahkan:</p>
+              <ul className="mt-1 list-disc pl-5">
+                {homeRejected.map((item) => (
+                  <li key={`${item.name}-${item.reason}`}>
+                    {item.name} — {REJECT_LABEL[item.reason] ?? item.reason}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        )}
+
+        {homeFiles.length > 0 && suggestion.status !== 'empty' && (
+          <section
+            data-testid="home-suggestion"
+            aria-label="Saran alat"
+            className="flex flex-col gap-3 rounded-md border border-outline-variant bg-surface-container p-4"
+          >
+            <p className="text-body-md text-on-surface">
+              File terdeteksi:{' '}
+              <strong className="text-label-lg font-semibold">
+                {suggestion.supported.join(', ')}
+              </strong>{' '}
+              —{' '}
+              {suggestion.status === 'image'
+                ? 'Saran alat untuk gambar:'
+                : suggestion.status === 'pdf'
+                  ? 'Saran alat untuk PDF:'
+                  : suggestion.status === 'mixed'
+                    ? 'Campuran gambar dan PDF:'
+                    : 'Format tidak didukung.'}
+            </p>
+            {suggestion.message && (
+              <p className="text-body-md text-on-surface-variant" role="status">
+                {suggestion.message}
+              </p>
+            )}
+            {suggestedAll.length > 0 && (
+              <div className="flex flex-wrap items-center gap-2">
+                {suggestedAll.map((toolId, index) => {
+                  const item = TOOL_BY_ID[toolId];
+                  return (
+                    <button
+                      key={toolId}
+                      type="button"
+                      onClick={() => openToolWithFiles(toolId)}
+                      className={
+                        index === 0
+                          ? 'inline-flex min-h-[40px] items-center rounded-sm bg-primary-container px-4 text-label-md font-semibold text-on-primary-container transition-opacity duration-[120ms] hover:opacity-90'
+                          : 'inline-flex min-h-[40px] items-center rounded-sm border border-outline-variant bg-surface-low px-4 text-label-md font-semibold text-on-surface transition-colors duration-[120ms] hover:border-primary'
+                      }
+                    >
+                      {item.label}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+        )}
 
         <div className="flex flex-1 flex-col gap-6">
           <section className="flex flex-col gap-4" aria-labelledby="image-heading">

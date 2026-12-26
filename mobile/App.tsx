@@ -9,6 +9,10 @@ import { DeviceBadge, ThemeToggle } from './src/components/Chrome';
 import { ToolScreen } from './src/ToolScreen';
 import { ThemeProvider, fontFamily, useTheme, type Palette } from './src/theme';
 import { IMAGE_TOOLS, PDF_TOOLS, type Tool, type ToolId } from './src/tools';
+import { pickForHome, suggestionFor } from './src/services/home-pick';
+import { mobileRegistry } from './src/services/file-picker';
+import { REJECT_LABEL, type RejectedFile } from './src/services/file-registry';
+import type { FileKind } from '@flipfile/shared';
 
 const TOOL_ICON: Record<ToolId, IconName> = {
   convert: 'arrow-left-right',
@@ -56,9 +60,41 @@ function ToolCard({
   );
 }
 
-function Home({ onOpen }: { onOpen: (tool: Tool) => void }) {
+function Home({ onOpen }: { onOpen: (tool: Tool, keepRegistry?: boolean) => void }) {
   const { palette, resolved } = useTheme();
   const identity = getAppIdentity();
+  const [picked, setPicked] = useState<{ name: string; kind: FileKind }[]>([]);
+  const [rejected, setRejected] = useState<RejectedFile[]>([]);
+  const [homeMessage, setHomeMessage] = useState<string | null>(null);
+  const [homeBusy, setHomeBusy] = useState(false);
+
+  const suggestion = suggestionFor(picked, rejected);
+  const suggestedTools: ToolId[] =
+    suggestion.primary === null ? [...suggestion.others] : [suggestion.primary, ...suggestion.others];
+  const toolById = (id: ToolId): Tool | undefined =>
+    [...IMAGE_TOOLS, ...PDF_TOOLS].find((item) => item.id === id);
+
+  const handleHomePick = async (): Promise<void> => {
+    if (homeBusy) return;
+    setHomeBusy(true);
+    try {
+      const outcome = await pickForHome();
+      if (outcome.status === 'canceled') {
+        setHomeMessage('Pemilihan dibatalkan.');
+        return;
+      }
+      if (outcome.status === 'error') {
+        setRejected([{ name: 'File', reason: outcome.reason }]);
+        setPicked([]);
+        return;
+      }
+      setPicked(outcome.added);
+      setRejected(outcome.rejected);
+      setHomeMessage(null);
+    } finally {
+      setHomeBusy(false);
+    }
+  };
   return (
     <ScrollView
       style={{ backgroundColor: palette.surface }}
@@ -83,6 +119,126 @@ function Home({ onOpen }: { onOpen: (tool: Tool) => void }) {
       <View style={styles.badgeRow}>
         <DeviceBadge />
       </View>
+
+      <View
+        style={[
+          styles.homePicker,
+          { backgroundColor: palette.surfaceLow, borderColor: palette.outlineVariant },
+        ]}
+      >
+        <View style={styles.homePickerRow}>
+          <View style={[styles.homePickerIcon, { backgroundColor: palette.surfaceContainer }]}>
+            <Icon name="cloud-upload" size={20} color={palette.primary} />
+          </View>
+          <Text style={[styles.cardBody, { color: palette.onSurfaceVariant, flex: 1 }]}>
+            Pilih gambar atau PDF untuk saran alat otomatis.
+          </Text>
+        </View>
+        <Pressable
+          onPress={() => void handleHomePick()}
+          disabled={homeBusy}
+          accessibilityRole="button"
+          accessibilityLabel="Pilih file di beranda"
+          style={({ pressed }) => [
+            styles.homePickButton,
+            {
+              backgroundColor: palette.primaryContainer,
+              opacity: homeBusy ? 0.6 : pressed ? 0.88 : 1,
+            },
+          ]}
+        >
+          <Icon name="folder-open" size={16} color={palette.onPrimaryContainer} />
+          <Text style={[styles.homePickLabel, { color: palette.onPrimaryContainer }]}>
+            {homeBusy ? 'Membuka…' : 'Pilih file'}
+          </Text>
+        </Pressable>
+      </View>
+
+      {homeMessage ? (
+        <Text style={[styles.cardBody, { color: palette.onSurfaceVariant }]}>{homeMessage}</Text>
+      ) : null}
+
+      {rejected.length > 0 ? (
+        <View
+          accessibilityLiveRegion="polite"
+          style={[
+            styles.homeNotice,
+            { backgroundColor: palette.errorContainer, borderColor: palette.error },
+          ]}
+        >
+          <Icon name="circle-alert" size={18} color={palette.error} />
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.homeNoticeTitle, { color: palette.onErrorContainer }]}>
+              Sebagian file ditolak
+            </Text>
+            {rejected.map((item, idx) => (
+              <Text key={`${item.name}-${idx}`} style={[styles.cardBody, { color: palette.onErrorContainer }]}>
+                {item.name}: {REJECT_LABEL[item.reason]}
+              </Text>
+            ))}
+          </View>
+        </View>
+      ) : null}
+
+      {picked.length > 0 ? (
+        <View
+          accessibilityLabel="Saran alat"
+          style={[
+            styles.homeSuggestion,
+            { backgroundColor: palette.surfaceContainer, borderColor: palette.outlineVariant },
+          ]}
+        >
+          <Text style={[styles.homeSuggestionTitle, { color: palette.onSurface }]}>
+            {suggestion.status === 'image'
+              ? `Saran alat untuk gambar: ${suggestion.supported.join(', ')}`
+              : suggestion.status === 'pdf'
+                ? `Saran alat untuk PDF: ${suggestion.supported.join(', ')}`
+                : suggestion.status === 'mixed'
+                  ? 'Campuran gambar dan PDF'
+                  : 'Format tidak didukung'}
+          </Text>
+          {suggestion.message ? (
+            <Text style={[styles.cardBody, { color: palette.onSurfaceVariant }]}>
+              {suggestion.message}
+            </Text>
+          ) : null}
+          {suggestedTools.length > 0 ? (
+            <View style={styles.homeSuggestionRow}>
+              {suggestedTools.map((toolId, index) => {
+                const item = toolById(toolId);
+                if (!item) return null;
+                return (
+                  <Pressable
+                    key={toolId}
+                    onPress={() => onOpen(item, true)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Buka ${item.label} dengan file terpilih`}
+                    style={({ pressed }) => [
+                      styles.homeSuggestChip,
+                      index === 0
+                        ? { backgroundColor: palette.primaryContainer, borderColor: palette.primaryContainer }
+                        : { backgroundColor: palette.surfaceLow, borderColor: palette.outlineVariant },
+                      { opacity: pressed ? 0.85 : 1 },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.homeSuggestLabel,
+                        {
+                          color:
+                            index === 0 ? palette.onPrimaryContainer : palette.onSurface,
+                        },
+                      ]}
+                    >
+                      {item.label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          ) : null}
+        </View>
+      ) : null}
 
       <View style={styles.sectionRow}>
         <Icon name="image" size={18} color={palette.primary} />
@@ -115,7 +271,12 @@ function Home({ onOpen }: { onOpen: (tool: Tool) => void }) {
 
 function Root() {
   const [activeTool, setActiveTool] = useState<Tool | null>(null);
+  const [homeKey, setHomeKey] = useState(0);
   const { palette } = useTheme();
+  const openFromHome = (tool: Tool, keepRegistry = false): void => {
+    if (!keepRegistry) mobileRegistry.clear();
+    setActiveTool(tool);
+  };
   return (
     <View style={[styles.screen, { backgroundColor: palette.surface }]}>
       {activeTool ? (
@@ -123,10 +284,13 @@ function Root() {
           key={activeTool.id}
           tool={activeTool}
           palette={palette}
-          onBack={() => setActiveTool(null)}
+          onBack={() => {
+            setActiveTool(null);
+            setHomeKey((value) => value + 1);
+          }}
         />
       ) : (
-        <Home onOpen={setActiveTool} />
+        <Home key={homeKey} onOpen={openFromHome} />
       )}
     </View>
   );
@@ -237,6 +401,79 @@ const styles = StyleSheet.create({
     lineHeight: 20,
     marginTop: 'auto',
     paddingTop: 8,
+  },
+  homePicker: {
+    borderWidth: 1,
+    borderRadius: 12,
+    padding: 12,
+    gap: 10,
+  },
+  homePickerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  homePickerIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  homePickButton: {
+    minHeight: 44,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexDirection: 'row',
+    gap: 8,
+    paddingHorizontal: 16,
+  },
+  homePickLabel: {
+    fontFamily: fontFamily.semibold,
+    fontSize: 14,
+    lineHeight: 20,
+  },
+  homeNotice: {
+    flexDirection: 'row',
+    gap: 8,
+    borderWidth: 1,
+    borderRadius: 8,
+    padding: 10,
+  },
+  homeNoticeTitle: {
+    fontFamily: fontFamily.semibold,
+    fontSize: 14,
+    lineHeight: 20,
+  },
+  homeSuggestion: {
+    borderWidth: 1,
+    borderRadius: 12,
+    padding: 12,
+    gap: 8,
+  },
+  homeSuggestionTitle: {
+    fontFamily: fontFamily.semibold,
+    fontSize: 14,
+    lineHeight: 20,
+  },
+  homeSuggestionRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  homeSuggestChip: {
+    minHeight: 44,
+    borderRadius: 8,
+    borderWidth: 1,
+    paddingHorizontal: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  homeSuggestLabel: {
+    fontFamily: fontFamily.semibold,
+    fontSize: 12,
+    lineHeight: 16,
   },
   footerDivider: {
     marginTop: 12,

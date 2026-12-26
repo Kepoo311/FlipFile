@@ -26,8 +26,17 @@ export {
   retryTargets,
   sanitizeBaseName,
   startsWith,
+  suggestToolsFor,
 } from './utils';
-export type { BatchFailureRef, PageEntry, RenameBatchOptions } from './utils';
+export type {
+  BatchFailureRef,
+  PageEntry,
+  RenameBatchOptions,
+  SuggestedToolId,
+  SuggestInput,
+  SuggestStatus,
+  ToolSuggestion,
+} from './utils';
 export {
   imagesToPdf,
   loadPdf,
