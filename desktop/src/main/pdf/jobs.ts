@@ -119,6 +119,9 @@ export type ImagesToPdfRequest = {
     format: 'png' | 'jpeg' | 'webp';
     rotation?: 0 | 90 | 180 | 270;
   }[];
+  /** Ukuran halaman & orientasi (fitur #6); default 'image' + 'auto'. */
+  pageSize?: 'image' | 'a4' | 'letter';
+  orientation?: 'auto' | 'portrait' | 'landscape';
 };
 
 /**
@@ -158,7 +161,10 @@ export async function runImagesToPdf(request: ImagesToPdfRequest): Promise<PdfSu
     });
   }
 
-  const pdf = await imagesToPdf(loaded);
+  const pdf = await imagesToPdf(loaded, {
+    ...(request.pageSize === undefined ? {} : { pageSize: request.pageSize }),
+    ...(request.orientation === undefined ? {} : { orientation: request.orientation }),
+  });
   if (!pdf.ok) return fail('images', pdf.code);
 
   const stored = await storeOutput({

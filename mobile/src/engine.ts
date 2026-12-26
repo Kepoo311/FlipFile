@@ -184,6 +184,7 @@ async function runImageTool(
 async function runImageToPdf(
   files: readonly CachedEntry[],
   imageRotations: Readonly<Record<string, 0 | 90 | 180 | 270>>,
+  pageOptions: { pageSize?: 'image' | 'a4' | 'letter'; orientation?: 'auto' | 'portrait' | 'landscape' } = {},
 ): Promise<{ outputs: ProcessOutput[]; failures: ProcessFailure[] }> {
   if (files.length === 0) {
     return { outputs: [], failures: [{ name: 'images', code: 'INVALID_INPUT' }] };
@@ -229,7 +230,7 @@ async function runImageToPdf(
     return { outputs: [], failures };
   }
 
-  const pdf = await imagesToPdf(inputs);
+  const pdf = await imagesToPdf(inputs, pageOptions);
   if (!pdf.ok) {
     failures.push({ name: 'gambar', code: pdf.code });
     return { outputs: [], failures };
@@ -353,6 +354,9 @@ export type ProcessRequest =
       /** Nama keluaran per file (dari `renameBatch`) untuk batch bernama otomatis. */
       outputNames?: Readonly<Record<string, string>>;
       imageRotations?: Readonly<Record<string, 0 | 90 | 180 | 270>>;
+      /** Ukuran halaman & orientasi Gambar ke PDF (fitur #6); default lama. */
+      pdfPageSize?: 'image' | 'a4' | 'letter';
+      pdfOrientation?: 'auto' | 'portrait' | 'landscape';
     }
   | {
       tool: PdfTool;
@@ -397,7 +401,10 @@ export async function runProcess(
   }
 
   if (tool === 'image-to-pdf') {
-    const result = await runImageToPdf(request.entries, request.imageRotations ?? {});
+    const result = await runImageToPdf(request.entries, request.imageRotations ?? {}, {
+      ...(request.pdfPageSize === undefined ? {} : { pageSize: request.pdfPageSize }),
+      ...(request.pdfOrientation === undefined ? {} : { orientation: request.pdfOrientation }),
+    });
     return { ok: result.outputs.length > 0, outputs: result.outputs, failures: result.failures , canceled: false };
   }
 

@@ -244,6 +244,8 @@ export function ToolScreen({
   });
   const [pdfFormat, setPdfFormat] = useState<'png' | 'jpeg'>('jpeg');
   const [pdfScale, setPdfScale] = useState<1 | 2 | 3>(1);
+  const [pdfPageSize, setPdfPageSize] = useState<'image' | 'a4' | 'letter'>('image');
+  const [pdfOrientation, setPdfOrientation] = useState<'auto' | 'portrait' | 'landscape'>('auto');
   const [range, setRange] = useState('');
   const [splitMode, setSplitMode] = useState<'perPage' | 'extract'>('perPage');
   const [rotations, setRotations] = useState<Record<string, 0 | 90 | 180 | 270>>({});
@@ -638,7 +640,13 @@ export function ToolScreen({
             const rot = rotations[entry.item.id];
             if (rot) active[entry.item.id] = rot;
           }
-          result = await runProcess({ tool: id, entries, imageRotations: active });
+          result = await runProcess({
+            tool: id,
+            entries,
+            imageRotations: active,
+            pdfPageSize,
+            pdfOrientation,
+          });
         } else if (id === 'merge') {
           const order = pageEntries
             .filter((entry) => !entry.deleted)
@@ -729,7 +737,7 @@ export function ToolScreen({
         flushPendingCleanup();
       }
     },
-    [canRun, tool, choice, splitMode, range, pageEntries, pdfFormat, pdfScale, rotations, autoName, outputs.length, setBusyFlag, flushPendingCleanup],
+    [canRun, tool, choice, splitMode, range, pageEntries, pdfFormat, pdfScale, pdfPageSize, pdfOrientation, rotations, autoName, outputs.length, setBusyFlag, flushPendingCleanup],
   );
 
   const handleRun = useCallback(() => {
@@ -1565,6 +1573,50 @@ export function ToolScreen({
             </>
           ) : null}
 
+          {tool.id === 'image-to-pdf' ? (
+            <>
+              <Text style={[styles.sectionLabel, { color: palette.onSurface }]}>Ukuran halaman</Text>
+              <View style={styles.chipRow}>
+                {(
+                  [
+                    ['image', 'Sesuai Gambar'],
+                    ['a4', 'A4'],
+                    ['letter', 'Letter'],
+                  ] as const
+                ).map(([value, label]) => (
+                  <Chip
+                    key={value}
+                    label={label}
+                    active={pdfPageSize === value}
+                    palette={palette}
+                    onPress={() => setPdfPageSize(value)}
+                  />
+                ))}
+              </View>
+              <Text style={[styles.sectionLabel, { color: palette.onSurface }]}>Orientasi</Text>
+              <View style={styles.chipRow}>
+                {(
+                  [
+                    ['auto', 'Otomatis'],
+                    ['portrait', 'Potret'],
+                    ['landscape', 'Lanskap'],
+                  ] as const
+                ).map(([value, label]) => (
+                  <Chip
+                    key={value}
+                    label={label}
+                    active={pdfOrientation === value}
+                    palette={palette}
+                    onPress={() => setPdfOrientation(value)}
+                  />
+                ))}
+              </View>
+              <Text style={[styles.cardBody, { color: palette.muted }]}>
+                Default Sesuai Gambar + Otomatis sama seperti sebelumnya (1 px = 1 pt).
+              </Text>
+            </>
+          ) : null}
+
           {tool.id === 'rotate-delete' ? (
             <Text style={[styles.cardBody, { color: palette.muted }]}>
               Pilih halaman, lalu putar atau tandai hapus. Minimal satu halaman harus tersisa.
@@ -1888,6 +1940,11 @@ const styles = StyleSheet.create({
   },
   options: {
     gap: 10,
+  },
+  sectionLabel: {
+    fontFamily: fontFamily.semibold,
+    fontSize: 14,
+    lineHeight: 20,
   },
   chipRow: {
     flexDirection: 'row',

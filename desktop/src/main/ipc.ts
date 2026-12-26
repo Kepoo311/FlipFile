@@ -214,8 +214,21 @@ export function registerIpcHandlers(): void {
       if (!isTrusted(event.sender.id) || !isRecord(payload)) return invalid('input');
       const fileIds = payload['fileIds'];
       const rotations = payload['rotations'];
+      const pageSize = payload['pageSize'];
+      const orientation = payload['orientation'];
       if (!isStringArray(fileIds, MAX_IDS)) return invalid('input');
       if (rotations !== undefined && !isRecord(rotations)) return invalid('input');
+      if (pageSize !== undefined && pageSize !== 'image' && pageSize !== 'a4' && pageSize !== 'letter') {
+        return invalid('input');
+      }
+      if (
+        orientation !== undefined &&
+        orientation !== 'auto' &&
+        orientation !== 'portrait' &&
+        orientation !== 'landscape'
+      ) {
+        return invalid('input');
+      }
 
       const rotationFor = (id: string): 0 | 90 | 180 | 270 => {
         if (!isRecord(rotations)) return 0;
@@ -251,7 +264,11 @@ export function registerIpcHandlers(): void {
           rotation: rotationFor(source.id),
         });
       }
-      return runImagesToPdf({ images });
+      return runImagesToPdf({
+        images,
+        ...(typeof pageSize === 'string' ? { pageSize } : {}),
+        ...(typeof orientation === 'string' ? { orientation } : {}),
+      });
     },
   );
 

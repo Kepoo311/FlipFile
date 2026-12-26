@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { imagesToPdf } from '../src/pdf/images-to-pdf';
+import { fitImagePage, imagesToPdf } from '../src/pdf/images-to-pdf';
 import {
   CORRUPT_PDF,
   asciiBytes,
@@ -81,5 +81,84 @@ describe('imagesToPdf (C3/F1.4)', () => {
     expect(
       await imagesToPdf([{ bytes: asciiBytes('bukan gambar'), format: 'jpeg' }]),
     ).toEqual({ ok: false, code: 'CORRUPT' });
+  });
+});
+
+describe('imagesToPdf · ukuran halaman & orientasi (fitur #6)', () => {
+  it('default (tanpa opsi) tetap mengikuti dimensi gambar 1 px = 1 pt', () => {
+    expect(fitImagePage(60, 40)).toEqual({
+      pageWidth: 60,
+      pageHeight: 40,
+      drawX: 0,
+      drawY: 0,
+      drawWidth: 60,
+      drawHeight: 40,
+    });
+  });
+
+  it('A4 orientasi otomatis mengikuti bentuk gambar (lanskap/portrait)', () => {
+    const wide = fitImagePage(60, 40, { pageSize: 'a4', orientation: 'auto' });
+    expect(Math.round(wide.pageWidth)).toBe(842);
+    expect(Math.round(wide.pageHeight)).toBe(595);
+    // contain tanpa crop: rasio gambar dipertahankan, terpusat.
+    expect(wide.drawWidth / wide.drawHeight).toBeCloseTo(60 / 40, 5);
+    expect(wide.drawX).toBeCloseTo((wide.pageWidth - wide.drawWidth) / 2, 5);
+    expect(wide.drawY).toBeCloseTo((wide.pageHeight - wide.drawHeight) / 2, 5);
+
+    const tall = fitImagePage(40, 60, { pageSize: 'a4', orientation: 'auto' });
+    expect(Math.round(tall.pageWidth)).toBe(595);
+    expect(Math.round(tall.pageHeight)).toBe(842);
+  });
+
+  it('A4 orientasi potret/lanskap memaksa orientasi walau gambar berlawanan', () => {
+    const portrait = fitImagePage(60, 40, { pageSize: 'a4', orientation: 'portrait' });
+    expect(Math.round(portrait.pageWidth)).toBe(595);
+    expect(Math.round(portrait.pageHeight)).toBe(842);
+
+    const landscape = fitImagePage(40, 60, { pageSize: 'a4', orientation: 'landscape' });
+    expect(Math.round(landscape.pageWidth)).toBe(842);
+    expect(Math.round(landscape.pageHeight)).toBe(595);
+  });
+
+  it('Letter = 612×792 pt (portrait) dan tidak melebihi halaman', () => {
+    const box = fitImagePage(200, 100, { pageSize: 'letter', orientation: 'portrait' });
+    expect(box.pageWidth).toBe(612);
+    expect(box.pageHeight).toBe(792);
+    expect(box.drawWidth).toBeLessThanOrEqual(612);
+    expect(box.drawHeight).toBeLessThanOrEqual(792);
+    expect(box.drawWidth / box.drawHeight).toBeCloseTo(2, 5);
+  });
+
+  it('Sesuai Gambar + Potret/Lanskap menukar halaman agar sesuai orientasi', () => {
+    const portrait = fitImagePage(60, 40, { pageSize: 'image', orientation: 'portrait' });
+    expect([portrait.pageWidth, portrait.pageHeight]).toEqual([40, 60]);
+    const landscape = fitImagePage(40, 60, { pageSize: 'image', orientation: 'landscape' });
+    expect([landscape.pageWidth, landscape.pageHeight]).toEqual([60, 40]);
+  });
+
+  it('menghasilkan PDF A4 dua halaman dan menolak opsi tidak dikenal', async () => {
+    const result = await imagesToPdf(
+      [
+        { bytes: pngFixtures['2x3'](), format: 'png' },
+        { bytes: pngFixtures['3x2'](), format: 'png' },
+      ],
+      { pageSize: 'a4', orientation: 'auto' },
+    );
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    const sizes = await pageSizes(result.value);
+    expect(sizes.map((size) => [Math.round(size.width), Math.round(size.height)])).toEqual([
+      [595, 842],
+      [842, 595],
+    ]);
+
+    const bad = await imagesToPdf([{ bytes: pngFixtures['2x3'](), format: 'png' }], {
+      pageSize: 'b5' as never,
+    });
+    expect(bad).toEqual({ ok: false, code: 'INVALID_INPUT' });
+    const badOrientation = await imagesToPdf([{ bytes: pngFixtures['2x3'](), format: 'png' }], {
+      orientation: 'square' as never,
+    });
+    expect(badOrientation).toEqual({ ok: false, code: 'INVALID_INPUT' });
   });
 });

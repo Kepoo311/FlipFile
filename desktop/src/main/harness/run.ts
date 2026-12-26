@@ -418,6 +418,7 @@ async function runPhase2Test(window: BrowserWindow): Promise<void> {
     await record('homeSuggest', () => gateHomeSuggest(window, fixtures));
     await record('pdfToImageRotate', () => gatePdfToImageRotate(window, fixtures));
     await record('convertOrderRotate', () => gateConvertOrderRotate(window, fixtures));
+    await record('imageToPdfPageSize', () => gateImageToPdfPageSize(window, fixtures));
     await record('fileDragReorder', () => gateFileDragReorder(window, fixtures));
     await record('mergeFileOrder', () => gateMergeFileOrder(window, fixtures));
     await record('saveConflict', () => gateSaveConflict(window, fixtures));
@@ -1446,6 +1447,112 @@ async function gateConvertOrderRotate(
     order,
     done,
     files,
+  };
+}
+
+/**
+ * Fitur #6: ukuran halaman (Sesuai Gambar/A4/Letter) & orientasi
+ * (Otomatis/Potret/Lanskap) di Gambar ke PDF. Default harus tetap perilaku
+ * lama (halaman = dimensi gambar), A4+Otomatis menghasilkan 595×842 / 842×595,
+ * dan Sesuai Gambar + Potret menukar halaman lanskap.
+ */
+async function gateImageToPdfPageSize(
+  window: BrowserWindow,
+  fixtures: FixturePaths,
+): Promise<Record<string, unknown>> {
+  const pickRadio = async (name: string, value: string): Promise<boolean> =>
+    window.webContents.executeJavaScript(`
+      (() => {
+        const input = document.querySelector('input[name="${name}"][value="${value}"]');
+        if (!input || input.disabled) return false;
+        input.click();
+        return true;
+      })()
+    `) as Promise<boolean>;
+
+  const openFresh = async (): Promise<boolean> => {
+    await goHome(window);
+    await window.webContents.executeJavaScript(clickByText('button', 'Gambar ke PDF'));
+    await wait(400);
+    await pickPaths(window, [fixtures.solidPng, fixtures.solidJpeg]);
+    return waitForText(window, 'foto.jpg', 5000);
+  };
+
+  const exportPdf = async (): Promise<SavedEntry | undefined> => {
+    await cleanDir(OUT_DIR);
+    await window.webContents.executeJavaScript(clickByText('button', 'Buat PDF'));
+    const done = await waitForText(window, 'Siap disimpan', 30_000);
+    if (!done) return undefined;
+    await chooseFolder(window, OUT_DIR);
+    await waitForText(window, 'Tersimpan di folder', 15_000);
+    const files = await inspectDir(OUT_DIR);
+    return files.find((file) => file.format === 'pdf');
+  };
+
+  // 1. Default: Sesuai Gambar + Otomatis = perilaku lama (halaman = dimensi gambar)
+  await openFresh();
+  const chipsShown =
+    (await window.webContents.executeJavaScript(
+      'document.body.innerText.includes("Ukuran halaman") && document.body.innerText.includes("Orientasi")',
+    )) === true;
+  const defaultSelected = (await window.webContents.executeJavaScript(`
+    (() => {
+      const size = document.querySelector('input[name="pdf-page-size"]:checked');
+      const orientation = document.querySelector('input[name="pdf-orientation"]:checked');
+      return [size && size.value, orientation && orientation.value];
+    })()
+  `)) as unknown[];
+  const defaultPdf = await exportPdf();
+
+  // 2. A4 + Otomatis: gambar lanskap 60×40 → halaman lanskap 842×595
+  await openFresh();
+  const a4Picked = await pickRadio('pdf-page-size', 'a4');
+  await wait(200);
+  const a4Pdf = await exportPdf();
+
+  // 3. Sesuai Gambar + Potret: halaman lanskap ditukar menjadi 40×60
+  await openFresh();
+  const portraitSizePicked = await pickRadio('pdf-page-size', 'image');
+  const portraitPicked = await pickRadio('pdf-orientation', 'portrait');
+  await wait(200);
+  const portraitPdf = await exportPdf();
+
+  // 4. Letter + Lanskap: 612×792 → lanskap 792×612
+  await openFresh();
+  const letterPicked = await pickRadio('pdf-page-size', 'letter');
+  const landscapePicked = await pickRadio('pdf-orientation', 'landscape');
+  await wait(200);
+  const letterPdf = await exportPdf();
+
+  const sizes = (pdf: SavedEntry | undefined): [number, number][] => pdf?.pageSizes ?? [];
+  return {
+    ok:
+      chipsShown &&
+      defaultSelected[0] === 'image' &&
+      defaultSelected[1] === 'auto' &&
+      defaultPdf?.pages === 2 &&
+      sizes(defaultPdf)[0]?.[0] === 60 &&
+      sizes(defaultPdf)[0]?.[1] === 40 &&
+      a4Picked &&
+      a4Pdf?.pages === 2 &&
+      sizes(a4Pdf)[0]?.[0] === 842 &&
+      sizes(a4Pdf)[0]?.[1] === 595 &&
+      portraitSizePicked &&
+      portraitPicked &&
+      portraitPdf?.pages === 2 &&
+      sizes(portraitPdf)[0]?.[0] === 40 &&
+      sizes(portraitPdf)[0]?.[1] === 60 &&
+      letterPicked &&
+      landscapePicked &&
+      letterPdf?.pages === 2 &&
+      sizes(letterPdf)[0]?.[0] === 792 &&
+      sizes(letterPdf)[0]?.[1] === 612,
+    chipsShown,
+    defaultSelected,
+    defaultSizes: sizes(defaultPdf),
+    a4Sizes: sizes(a4Pdf),
+    portraitSizes: sizes(portraitPdf),
+    letterSizes: sizes(letterPdf),
   };
 }
 

@@ -38,6 +38,7 @@ export type {
   ToolSuggestion,
 } from './utils';
 export {
+  fitImagePage,
   imagesToPdf,
   loadPdf,
   mergePdf,
@@ -45,9 +46,13 @@ export {
   parsePageRange,
   rotateOrDeletePages,
   splitPdf,
+  type PageBox,
   type PageEdit,
   type PageRotation,
   type PdfImageInput,
+  type PdfImageToPdfOptions,
+  type PdfOrientation,
+  type PdfPageSize,
   type PdfImageRotation,
   type SplitMode,
   type SplitResultFile,

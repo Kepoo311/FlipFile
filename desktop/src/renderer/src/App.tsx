@@ -10,6 +10,8 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react
 import type {
   AddResult,
   JobSummary,
+  PdfOrientationOption,
+  PdfPageSizeOption,
   RejectedFile,
   SaveResult,
   ToolId,
@@ -83,6 +85,8 @@ export function App(): ReactNode {
   const [pagesInput, setPagesInput] = useState('');
   const [renderFormat, setRenderFormat] = useState<'png' | 'jpeg'>('png');
   const [renderScale, setRenderScale] = useState(1);
+  const [pdfPageSize, setPdfPageSize] = useState<PdfPageSizeOption>('image');
+  const [pdfOrientation, setPdfOrientation] = useState<PdfOrientationOption>('auto');
   const [homeFiles, setHomeFiles] = useState<FileItem[]>([]);
   const [homeRejected, setHomeRejected] = useState<RejectedFile[]>([]);
   const [homeBusy, setHomeBusy] = useState(false);
@@ -175,6 +179,11 @@ export function App(): ReactNode {
 
   useEffect(() => {
     if (!activeTool) return;
+    if (activeTool === 'image-to-pdf') {
+      // Default fitur #6 = perilaku lama: Sesuai Gambar + Otomatis.
+      setPdfPageSize('image');
+      setPdfOrientation('auto');
+    }
     if (!IMAGE_TOOL_SET.includes(activeTool)) return;
     setOptions(defaultOptionsFor(activeTool));
   }, [activeTool]);
@@ -354,7 +363,12 @@ export function App(): ReactNode {
           const rotation = rotations[id] ?? 0;
           if (rotation === 90 || rotation === 180 || rotation === 270) chosen[id] = rotation;
         }
-        result = await window.flipfile.runImagesToPdf({ fileIds: ids, rotations: chosen });
+        result = await window.flipfile.runImagesToPdf({
+          fileIds: ids,
+          rotations: chosen,
+          pageSize: pdfPageSize,
+          orientation: pdfOrientation,
+        });
       } else if (tool.id === 'merge') {
         const order: PageRef[] = entries.map((entry) => ({ fileId: entry.fileId, page: entry.page }));
         result = await window.flipfile.runMerge({ fileIds: ids, order });
@@ -412,7 +426,7 @@ export function App(): ReactNode {
       setBusy(false);
       setProgress(null);
     }
-  }, [applySummary, entries, files, options, pagesInput, renderFormat, renderScale, rotations, splitMode, tool]);
+  }, [applySummary, entries, files, options, pagesInput, pdfOrientation, pdfPageSize, renderFormat, renderScale, rotations, splitMode, tool]);
 
   const handleRetryFailed = useCallback(async () => {
     if (!tool || !summary || !IMAGE_TOOL_SET.includes(tool.id)) return;
@@ -758,10 +772,64 @@ export function App(): ReactNode {
           )}
 
           {tool.id === 'image-to-pdf' && (
-            <p className="rounded-lg border border-outline-variant bg-surface-low p-4 text-body-md text-on-surface-variant">
-              Urutan gambar di daftar menjadi urutan halaman PDF. Tombol ⟳ 90° memutar gambar searah jarum
-              jam (akumulatif). WebP otomatis dikonversi agar kompatibel dengan standar PDF.
-            </p>
+            <>
+              <section className={panelClass}>
+                <h3 className="text-label-lg font-semibold text-on-surface">Ukuran halaman</h3>
+                <div className="flex flex-wrap gap-1">
+                  {(
+                    [
+                      ['image', 'Sesuai Gambar'],
+                      ['a4', 'A4'],
+                      ['letter', 'Letter'],
+                    ] as const
+                  ).map(([value, label]) => (
+                    <label key={value} className={chipLabel(pdfPageSize === value)}>
+                      <input
+                        type="radio"
+                        name="pdf-page-size"
+                        value={value}
+                        className="sr-only"
+                        checked={pdfPageSize === value}
+                        disabled={formDisabled}
+                        onChange={() => setPdfPageSize(value)}
+                      />
+                      {label}
+                    </label>
+                  ))}
+                </div>
+                <h3 className="text-label-lg font-semibold text-on-surface">Orientasi</h3>
+                <div className="flex flex-wrap gap-1">
+                  {(
+                    [
+                      ['auto', 'Otomatis'],
+                      ['portrait', 'Potret'],
+                      ['landscape', 'Lanskap'],
+                    ] as const
+                  ).map(([value, label]) => (
+                    <label key={value} className={chipLabel(pdfOrientation === value)}>
+                      <input
+                        type="radio"
+                        name="pdf-orientation"
+                        value={value}
+                        className="sr-only"
+                        checked={pdfOrientation === value}
+                        disabled={formDisabled}
+                        onChange={() => setPdfOrientation(value)}
+                      />
+                      {label}
+                    </label>
+                  ))}
+                </div>
+                <p className="text-label-md text-on-surface-variant">
+                  Default Sesuai Gambar + Otomatis sama seperti sebelumnya (1 px = 1 pt). A4/Letter
+                  menyesuaikan gambar di dalam halaman tanpa memotong.
+                </p>
+              </section>
+              <p className="rounded-lg border border-outline-variant bg-surface-low p-4 text-body-md text-on-surface-variant">
+                Urutan gambar di daftar menjadi urutan halaman PDF. Tombol ⟳ 90° memutar gambar searah jarum
+                jam (akumulatif). WebP otomatis dikonversi agar kompatibel dengan standar PDF.
+              </p>
+            </>
           )}
 
           {tool.id === 'merge' && (

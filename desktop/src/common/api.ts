@@ -104,9 +104,14 @@ export type RenderedPayload = { fileId: string; pages: readonly RenderedPage[] }
 
 export type PdfImageRotation = 0 | 90 | 180 | 270;
 
+export type PdfPageSizeOption = 'image' | 'a4' | 'letter';
+export type PdfOrientationOption = 'auto' | 'portrait' | 'landscape';
+
 export type ImagesToPdfPayload = {
   fileIds: readonly string[];
   rotations?: Readonly<Record<string, PdfImageRotation>>;
+  pageSize?: PdfPageSizeOption;
+  orientation?: PdfOrientationOption;
 };
 
 export type FlipfileApi = {
