@@ -1486,10 +1486,25 @@ async function gateThemeToggle(
   nativeTheme.themeSource = 'light';
   await wait(300);
 
+  // `getComputedStyle` sesaat setelah `nativeTheme` berubah bisa masih
+  // mengembalikan nilai lama sampai Chromium selesai recalc. Polling dengan
+  // `setTimeout` (bukan rAF, yang ter-throttle saat window tidak terlihat).
   const bodyBackground = (): Promise<string> =>
-    window.webContents.executeJavaScript('getComputedStyle(document.body).backgroundColor') as Promise<string>;
+    window.webContents.executeJavaScript(`new Promise((resolve) => {
+      setTimeout(() => resolve(getComputedStyle(document.body).backgroundColor), 50);
+    })`) as Promise<string>;
 
-  const initialLight = await bodyBackground();
+  const waitForBackground = async (notValue: string, timeout = 5000): Promise<string> => {
+    const started = Date.now();
+    let value = await bodyBackground();
+    while (value === notValue && Date.now() - started < timeout) {
+      await wait(200);
+      value = await bodyBackground();
+    }
+    return value;
+  };
+
+  const initialLight = await waitForBackground('rgb(11, 17, 32)');
   await capturePainted(window, 'phase2-theme-light.png');
   const toggle = (await window.webContents.executeJavaScript(`
     (() => {
@@ -1501,7 +1516,7 @@ async function gateThemeToggle(
     })()
   `)) as string | null;
   await wait(300);
-  const afterClick = await bodyBackground();
+  const afterClick = await waitForBackground(initialLight);
   const stored = (await window.webContents.executeJavaScript(
     "window.localStorage.getItem('flipfile.theme')",
   )) as string | null;
@@ -1523,7 +1538,7 @@ async function gateThemeToggle(
     })()
   `);
   await wait(300);
-  const toggledBack = await bodyBackground();
+  const toggledBack = await waitForBackground(afterClick);
   const storedBack = (await window.webContents.executeJavaScript(
     "window.localStorage.getItem('flipfile.theme')",
   )) as string | null;
