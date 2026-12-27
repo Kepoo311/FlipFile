@@ -5,6 +5,7 @@ import type { FileItem } from '@flipfile/shared';
 
 import { renderPdfToFiles } from '../modules/pdf-native';
 import { Icon } from './Icon';
+import { pdfPreviewCacheKey } from './services/pdf-preview-key';
 import { fontFamily, type Palette } from './theme';
 
 export type PdfPageSelection = {
@@ -14,6 +15,21 @@ export type PdfPageSelection = {
   deleted: boolean;
   fileName: string;
 };
+
+/**
+ * Nama file hasil render pratinjau yang unik per (file, halaman, rotasi).
+ * Sebelumnya nama hanya `halaman_<page>` sehingga dua PDF berbeda yang
+ * sama-sama punya Hal. 1 berebut path cache yang sama, dan `<Image>` Android
+ * (cache per URI) menampilkan gambar file lain.
+ */
+function pdfPreviewName(pdf: PdfPageSelection, pdfUri: string): string {
+  return pdfPreviewCacheKey({
+    uri: pdfUri,
+    page: pdf.page,
+    rotation: pdf.rotation,
+    sizeBytes: undefined,
+  });
+}
 
 type PreviewProps = {
   file: FileItem | null;
@@ -78,10 +94,13 @@ export function Preview({
     }
     let cancelled = false;
     setPage({ status: 'loading' });
+    // Nama file per (URI file, halaman, rotasi): dua PDF berbeda dengan
+    // nomor halaman sama tidak lagi berbagi path cache yang sama.
+    const name = pdfPreviewName(pdf, pdfUri);
     void (async () => {
       const result = await renderPdfToFiles(
         pdfUri,
-        [{ page: pdf.page, rotation: pdf.rotation, width: 360 }],
+        [{ page: pdf.page, rotation: pdf.rotation, width: 360, name }],
         360,
         'jpeg',
         `${thumbsDir}/preview`,

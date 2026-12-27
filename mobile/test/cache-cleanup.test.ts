@@ -3,19 +3,20 @@ import { describe, expect, it } from 'vitest';
 import { cleanupAppCache, isAppCacheArtifact } from '../src/services/cache-cleanup';
 
 describe('pembersihan cache Android (F-13)', () => {
-  it('mengenali artefak milik aplikasi: flatten-*.jpg dan folder ImageManipulator', () => {
+  it('mengenali artefak milik aplikasi: flatten-*.jpg, folder ImageManipulator, folder thumbs', () => {
     expect(isAppCacheArtifact({ name: 'flatten-1700000000000-85.jpg', isDirectory: false })).toBe(true);
     expect(isAppCacheArtifact({ name: 'flatten-1-1.jpg', isDirectory: false })).toBe(true);
     expect(isAppCacheArtifact({ name: 'ImageManipulator', isDirectory: true })).toBe(true);
+    expect(isAppCacheArtifact({ name: 'thumbs', isDirectory: true })).toBe(true);
   });
 
   it('tidak menyentuh file/folder lain di cache (input pilihan pengguna, folder sistem)', () => {
     expect(isAppCacheArtifact({ name: 'DocumentPicker', isDirectory: true })).toBe(false);
     expect(isAppCacheArtifact({ name: 'outputs', isDirectory: true })).toBe(false);
-    expect(isAppCacheArtifact({ name: 'thumbs', isDirectory: true })).toBe(false);
     expect(isAppCacheArtifact({ name: 'flatten-abc.jpg', isDirectory: false })).toBe(false);
     expect(isAppCacheArtifact({ name: 'foto.jpg', isDirectory: false })).toBe(false);
     expect(isAppCacheArtifact({ name: 'ImageManipulator', isDirectory: false })).toBe(false);
+    expect(isAppCacheArtifact({ name: 'thumbs', isDirectory: false })).toBe(false);
     expect(isAppCacheArtifact({ name: 'cache', isDirectory: true })).toBe(false);
   });
 

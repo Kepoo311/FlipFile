@@ -2,6 +2,7 @@
  * Pembersihan cache Android (F-13): hanya artefak yang dibuat aplikasi ini.
  * - `flatten-<waktu>-<kualitas>.jpg` di akar `Paths.cache` (image-native.ts)
  * - folder `ImageManipulator/` (keluaran expo-image-manipulator)
+ * - folder `thumbs/` (thumbnail & pratinjau halaman PDF dari pdf-probe)
  * File masukan pilihan pengguna (DocumentPicker) dan folder `outputs/` tidak disentuh di sini.
  */
 
@@ -10,7 +11,7 @@ export type CacheEntry = { name: string; isDirectory: boolean };
 const FLATTEN_PATTERN = /^flatten-\d+-\d+\.jpg$/;
 
 export function isAppCacheArtifact(entry: CacheEntry): boolean {
-  if (entry.isDirectory) return entry.name === 'ImageManipulator';
+  if (entry.isDirectory) return entry.name === 'ImageManipulator' || entry.name === 'thumbs';
   return FLATTEN_PATTERN.test(entry.name);
 }
 

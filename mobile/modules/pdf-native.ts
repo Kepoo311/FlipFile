@@ -1,6 +1,17 @@
 import { requireOptionalNativeModule } from 'expo';
 
-export type NativeRenderRequest = { page: number; rotation: number; width: number; scale?: number };
+export type NativeRenderRequest = {
+  page: number;
+  rotation: number;
+  width: number;
+  scale?: number;
+  /**
+   * Nama file opsional (huruf/angka/`-`/`_`). Dipakai pemanggil yang menulis
+   * beberapa PDF ke folder cache yang sama agar path tidak bertabrakan
+   * (`halaman_<page>` hanya unik per dokumen). Tanpa ini, nama lama dipakai.
+   */
+  name?: string;
+};
 
 export type NativePage = {
   page: number;

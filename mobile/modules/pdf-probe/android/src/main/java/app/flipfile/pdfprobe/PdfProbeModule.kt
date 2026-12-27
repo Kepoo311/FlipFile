@@ -38,7 +38,7 @@ class PdfProbeModule : Module() {
           if (index < 0 || index >= renderer.pageCount) {
             throw IllegalArgumentException("PAGE_OUT_OF_RANGE $pageNumber/${renderer.pageCount}")
           }
-          pages.add(renderPageFile(renderer, index, rotation, width, scale, format, dir))
+          pages.add(renderPageFile(renderer, index, rotation, width, scale, format, dir, requestName(request)))
         }
         result["ok"] = true
         result["pageCount"] = renderer.pageCount
@@ -233,6 +233,12 @@ class PdfProbeModule : Module() {
     }
   }
 
+  private fun requestName(request: Map<String, Any?>): String? {
+    val raw = (request["name"] as? String)?.trim() ?: return null
+    if (raw.isEmpty() || !Regex("^[A-Za-z0-9_-]{1,64}$").matches(raw)) return null
+    return raw
+  }
+
   private fun renderPageFile(
     renderer: PdfRenderer,
     index: Int,
@@ -241,6 +247,7 @@ class PdfProbeModule : Module() {
     scaleOverride: Float?,
     format: String,
     outDir: File,
+    fileName: String? = null,
   ): Map<String, Any?> {
     val started = System.currentTimeMillis()
     val normalized = ((rotation % 360) + 360) % 360
@@ -248,7 +255,7 @@ class PdfProbeModule : Module() {
     try {
       val ext = if (format == "png") "png" else "jpeg"
       val compressFormat = if (format == "png") Bitmap.CompressFormat.PNG else Bitmap.CompressFormat.JPEG
-      val file = File(outDir, "halaman_${index + 1}.$ext")
+      val file = File(outDir, if (fileName != null) "$fileName.$ext" else "halaman_${index + 1}.$ext")
       val stream = java.io.FileOutputStream(file)
       try {
         stream.use { bitmap.compress(compressFormat, 85, it) }

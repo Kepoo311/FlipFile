@@ -4,6 +4,7 @@ import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-nati
 import { moveItem, pageKey, type PageEntry } from '@flipfile/shared';
 
 import { renderPdfToFiles } from '../modules/pdf-native';
+import { pdfPreviewCacheKey } from './services/pdf-preview-key';
 import { fontFamily, type Palette } from './theme';
 
 const THUMB_WIDTH = 150;
@@ -176,7 +177,14 @@ export function usePdfThumbs(
       setThumbs({});
       return;
     }
-    const requests = list.map((page) => ({ page, rotation: 0, width: THUMB_WIDTH }));
+    const requests = list.map((page) => ({
+      page,
+      rotation: 0,
+      width: THUMB_WIDTH,
+      // Kunci per file + halaman: tanpa ini dua PDF dengan halaman sama
+      // berbagi path `halaman_N` dan `<Image>` Android memakai cache URI lama.
+      name: pdfPreviewCacheKey({ uri, page, rotation: 0 }),
+    }));
     void (async () => {
       const result = await renderPdfToFiles(uri, requests, THUMB_WIDTH, 'jpeg', outDir);
       if (cancelled || !result.ok) return;
